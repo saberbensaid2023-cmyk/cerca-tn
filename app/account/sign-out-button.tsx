@@ -13,7 +13,8 @@ export default function SignOutButton() {
     setBusy(true);
     setError("");
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+      if (result.error) throw result.error;
       router.replace("/auth/sign-in");
       router.refresh();
     } catch {
