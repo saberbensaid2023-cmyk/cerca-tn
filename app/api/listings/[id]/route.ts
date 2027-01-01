@@ -92,22 +92,37 @@ export async function PATCH(request: Request, context: Context) {
         job_delete AS (
           DELETE FROM public.job_details
           WHERE listing_id IN (SELECT id FROM updated)
+            AND ${type} <> 'job'
           RETURNING listing_id
         ),
-        attribute_delete AS (
-          DELETE FROM public.listing_attribute_values
-          WHERE listing_id IN (SELECT id FROM updated)
-          RETURNING listing_id
-        ),
-        job_insert AS (
+        job_upsert AS (
           INSERT INTO public.job_details (listing_id, contract_type, salary_min_tnd, salary_max_tnd)
           SELECT id, ${String(input.contractType || "").trim()},
                  ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
           FROM updated
           WHERE ${type} = 'job'
+          ON CONFLICT (listing_id) DO UPDATE SET
+            contract_type = EXCLUDED.contract_type,
+            salary_min_tnd = EXCLUDED.salary_min_tnd,
+            salary_max_tnd = EXCLUDED.salary_max_tnd
           RETURNING listing_id
         ),
-        attribute_insert AS (
+        attribute_delete AS (
+          DELETE FROM public.listing_attribute_values AS lav
+          USING public.category_attributes AS existing_attribute
+          WHERE lav.attribute_id = existing_attribute.id
+            AND lav.listing_id IN (SELECT id FROM updated)
+            AND (
+              existing_attribute.category_slug <> ${category}
+              OR NOT EXISTS (
+                SELECT 1
+                FROM jsonb_each(${JSON.stringify(input.attributes || {})}::jsonb) AS supplied(attribute_key, value)
+                WHERE supplied.attribute_key = existing_attribute.attribute_key
+              )
+            )
+          RETURNING lav.listing_id
+        ),
+        attribute_upsert AS (
           INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
           SELECT updated.id, definitions.id, supplied.value
           FROM updated
@@ -116,6 +131,8 @@ export async function PATCH(request: Request, context: Context) {
           JOIN public.category_attributes definitions
             ON definitions.category_slug = ${category}
            AND definitions.attribute_key = supplied.attribute_key
+          ON CONFLICT (listing_id, attribute_id) DO UPDATE
+            SET value = EXCLUDED.value
           RETURNING listing_id
         )
         SELECT id FROM updated
