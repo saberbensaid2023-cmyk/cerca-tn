@@ -119,7 +119,7 @@ A normal user must never be able to set a listing directly to `published`.
 7a. Listing contact preferences are owner-managed. Public responses expose only explicitly enabled contact actions; never return the private phone value by default. WhatsApp requires explicit opt-in; a public phone-call link additionally requires explicit public phone visibility.
 8. Moderation events and internal risk signals belong in a private schema or tightly restricted tables.
 9. Do not use editable user metadata as an authorization source. Do not expose a service-role or secret key in browser code.
-10. Storage access must be governed by policies on `storage.objects`. Prefer private uploads and permit public reads only for images attached to published listings. Upload paths must be scoped to the authenticated owner.
+10. Neon Object Storage does not provide per-user bucket policies. Keep the bucket private; authorize every upload, read and delete in the trusted server using the verified session and the `listing_images` ownership record. Never expose storage credentials to the browser; issue short-lived presigned URLs only after authorization. Public listing images may be served through an explicit server-controlled delivery path.
 11. Category and attribute definitions may be publicly readable when active, but only authorized administrators may create, edit, deactivate or reorder them.
 12. Attribute values must be validated server-side against the current category schema and must not permit users to inject arbitrary keys or oversized JSON payloads.
 
