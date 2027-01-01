@@ -21,7 +21,7 @@ export default function Home() {
     document.documentElement.lang = language;
     document.documentElement.dir = isAr ? "rtl" : "ltr";
   }, [language, isAr]);
-  const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\\p{M}/gu, "").replace(/[ـًٌٍَُِّْٰ]/g, "").trim();
+  const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
   const filtered = useMemo(() => {
     const term = normalize(query);
     if (!term) return categories;
