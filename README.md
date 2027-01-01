@@ -18,9 +18,9 @@
 
 The repository contains these backend implementations, but they are **not yet live on the production site**:
 
-- Neon migrations 0001–0004 were applied successfully by the user. Migrations 0005 and 0006 are committed and still need to be applied in that order.
+- Neon migrations 0001–0006 have now been applied successfully by the user in Neon SQL Editor. The user confirmed successful COMMIT results for migrations 0005 and 0006 on 2027-01-01.
 - Neon Managed Better Auth is not yet configured in Render. The secure environment variables `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are still required.
-- The application database role must be created by migration 0006, its password generated/reset in Neon, and its connection string stored in Render as `NEON_DATABASE_URL`. Do not use the privileged `neondb_owner` role for application traffic because it bypasses RLS.
+- Migration 0006 has created the dedicated `cerca_app` role. Its password still needs to be generated/reset in Neon and its connection string stored securely in Render as `NEON_DATABASE_URL`. Do not use the privileged `neondb_owner` role for application traffic because it bypasses RLS.
 - The latest authentication and database changes have not been deployed to Render. Deploy only when the existing free build capacity allows; do not upgrade or enable paid usage.
 - There is no public listing publication or moderator workflow yet. New listings remain private drafts.
 - Image upload/storage, private messaging, reporting UI, and anti-fraud operations are not live.
