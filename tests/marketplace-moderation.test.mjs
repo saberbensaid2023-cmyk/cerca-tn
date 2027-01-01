@@ -28,6 +28,7 @@ test("owners cannot change another account's listing", () => {
 test("moderators can publish only after review and must provide a reason", () => {
   const pending = { id: "listing-1", ownerId: "owner-1", status: "pending_review" };
   assert.equal(transitionListing({ listing: pending, actor: moderator, nextStatus: "published" }).reason, "moderation_reason_required");
+  assert.equal(transitionListing({ listing: pending, actor: moderator, nextStatus: "published", reason: "   " }).reason, "moderation_reason_required");
   const result = transitionListing({
     listing: pending, actor: moderator, nextStatus: "published",
     reason: "Listing details reviewed.", now: "2027-01-01T10:00:00.000Z"
