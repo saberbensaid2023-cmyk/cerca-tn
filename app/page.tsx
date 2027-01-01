@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const categories = [
   { icon: "🚗", ar: "سيارات", fr: "Voitures", count: "سيارات ودراجات" },
@@ -18,6 +18,10 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
   const isAr = language === "ar";
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = isAr ? "rtl" : "ltr";
+  }, [language, isAr]);
   const filtered = useMemo(() => categories.filter(c => (isAr ? c.ar : c.fr).toLowerCase().includes(query.toLowerCase())), [query, isAr]);
   return (
     <main className={isAr ? "site rtl" : "site ltr"} dir={isAr ? "rtl" : "ltr"}>
