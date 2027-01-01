@@ -21,5 +21,9 @@ export function getDatabase() {
     throw new Error("Neon database connection string must use PostgreSQL.");
   }
 
+  if (decodeURIComponent(parsed.username) !== "cerca_app") {
+    throw new Error("Neon database connection must use the dedicated cerca_app role.");
+  }
+
   return neon(connectionString);
 }
