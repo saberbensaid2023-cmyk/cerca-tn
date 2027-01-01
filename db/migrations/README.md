@@ -12,7 +12,7 @@ Cerca uses plain PostgreSQL migrations in this directory.
 
 ## Security model
 
-The server verifies the Better Auth session, derives the user ID from that session (never from submitted JSON), and sets `app.current_user_id` inside the same parameterized SQL statement. Migration 0004 uses that transaction-local value in RLS policies. The Neon connection string is server-only and must never be exposed to browser code.
+The server verifies the Better Auth session, derives the user ID from that session (never from submitted JSON), and sets `app.current_user_id` inside the same parameterized SQL statement. Migration 0005 uses that transaction-local value in RLS policies. The Neon connection string is server-only and must never be exposed to browser code.
 
 Public listing publication is intentionally not implemented. New submissions are saved only with status `draft`; no user-facing endpoint can set `published`. Moderator/admin workflows remain unavailable.
 
