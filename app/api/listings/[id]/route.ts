@@ -44,7 +44,7 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: Context) {
   if (!sameOrigin(request)) return json(403, { error: "same_origin_request_required" });
-  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) {
+  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") || "")) {
     return json(415, { error: "content_type_must_be_json" });
   }
 
@@ -55,18 +55,67 @@ export async function PATCH(request: Request, context: Context) {
   if ("status" in parsed) return json(parsed.status, { error: parsed.reason });
   const unknownFields = Object.keys(parsed.value).filter(key => !allowedFields.has(key));
   if (unknownFields.length) return json(400, { error: "unknown_fields", fields: unknownFields.slice(0, 20) });
-
-  const validation = validateListingDraft(parsed.value);
-  if (!validation.valid) return json(422, { error: "validation_failed", fields: validation.errors });
+  if (!Object.keys(parsed.value).length) return json(400, { error: "empty_patch" });
 
   try {
     const user = await currentUser();
     if (!user) return json(401, { error: "authentication_required" });
-    const input = parsed.value;
-    const type = input.type as "product" | "service" | "job";
-    const category = String(input.category);
     const sql = getDatabase();
 
+    // Read the owner's current draft first, then merge PATCH fields so omitted
+    // values are preserved. updated_at is used below as an optimistic lock.
+    const [, existingRows] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`
+        SELECT
+          l.kind,
+          l.category_slug,
+          l.title,
+          l.description,
+          l.governorate_slug,
+          l.city,
+          l.price_tnd::text AS price,
+          l.updated_at,
+          jd.contract_type AS "contractType",
+          jd.salary_min_tnd::text AS "salaryMin",
+          jd.salary_max_tnd::text AS "salaryMax",
+          COALESCE((
+            SELECT jsonb_object_agg(ca.attribute_key, lav.value)
+            FROM public.listing_attribute_values lav
+            JOIN public.category_attributes ca ON ca.id = lav.attribute_id
+            WHERE lav.listing_id = l.id
+          ), '{}'::jsonb) AS attributes
+        FROM public.listings l
+        LEFT JOIN public.job_details jd ON jd.listing_id = l.id
+        WHERE l.id = ${id}
+          AND l.owner_id = ${user.id}
+          AND l.status = 'draft'
+        LIMIT 1
+      `
+    ]);
+    const existing = existingRows[0];
+    if (!existing) return json(404, { error: "draft_not_found_or_not_editable" });
+
+    const input = {
+      type: existing.kind,
+      category: existing.category_slug,
+      title: existing.title,
+      description: existing.description,
+      governorate: existing.governorate_slug,
+      city: existing.city ?? "",
+      price: existing.price ?? "",
+      contractType: existing.contractType ?? "",
+      salaryMin: existing.salaryMin ?? "",
+      salaryMax: existing.salaryMax ?? "",
+      attributes: existing.attributes ?? {},
+      ...parsed.value
+    };
+    const validation = validateListingDraft(input);
+    if (!validation.valid) return json(422, { error: "validation_failed", fields: validation.errors });
+
+    const type = input.type as "product" | "service" | "job";
+    const category = String(input.category);
+    const expectedUpdatedAt = existing.updated_at;
     const [, updated] = await sql.transaction((txn) => [
       txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
       txn`
@@ -79,10 +128,11 @@ export async function PATCH(request: Request, context: Context) {
               price_tnd = ${amount(input.price)},
               governorate_slug = ${String(input.governorate)},
               city = NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
-              updated_at = now()
+              updated_at = GREATEST(now(), updated_at + interval '1 microsecond')
           WHERE id = ${id}
             AND owner_id = ${user.id}
             AND status = 'draft'
+            AND updated_at = ${expectedUpdatedAt}
             AND EXISTS (
               SELECT 1 FROM public.categories c
               WHERE c.slug = ${category} AND c.kind = ${type} AND c.is_active = true
@@ -139,8 +189,7 @@ export async function PATCH(request: Request, context: Context) {
       `
     ]);
 
-    if (!updated.length) return json(404, { error: "draft_not_found_or_not_editable" });
-
+    if (!updated.length) return json(409, { error: "draft_changed_retry" });
     return json(200, { ok: true, listing: { id, status: "draft" } });
   } catch (error) {
     return backendError(error);
