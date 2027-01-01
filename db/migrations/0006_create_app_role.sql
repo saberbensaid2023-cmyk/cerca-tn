@@ -7,7 +7,6 @@
 BEGIN;
 
 DO $$
-DECLARE member_role text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cerca_app') THEN
     EXECUTE 'CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION';
@@ -15,17 +14,16 @@ BEGIN
     EXECUTE 'ALTER ROLE cerca_app WITH LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION';
   END IF;
 
-  -- Remove every inherited role membership, not only the known Neon admin role.
-  -- This prevents a pre-existing membership from silently widening permissions.
-  FOR member_role IN
-    SELECT parent.rolname
+  -- Fail closed if this role has any memberships. A role created in the Neon
+  -- Console/API can carry neon_superuser membership that SQL cannot revoke.
+  IF EXISTS (
+    SELECT 1
     FROM pg_auth_members membership
     JOIN pg_roles child ON child.oid = membership.member
-    JOIN pg_roles parent ON parent.oid = membership.roleid
     WHERE child.rolname = 'cerca_app'
-  LOOP
-    EXECUTE format('REVOKE %I FROM cerca_app', member_role);
-  END LOOP;
+  ) THEN
+    RAISE EXCEPTION 'cerca_app has inherited role memberships; recreate it with SQL before applying this migration';
+  END IF;
 END
 $$;
 
