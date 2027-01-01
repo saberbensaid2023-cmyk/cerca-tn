@@ -30,8 +30,6 @@ test("database category attribute seed matches every application form field", ()
       return `${category.slice(1)}:${keyPart.split("'")[0]}`;
     })
     .sort();
-    .map((match) => `${match[1]}:${match[2]}`)
-    .sort();
   const configured = Object.entries(categoryAttributeDefinitions)
     .flatMap(([category, fields]) => fields.map((field) => `${category}:${field.key}`))
     .sort();
