@@ -92,7 +92,7 @@ export default function Home() {
         <nav className="nav"><a href="#categories">{isAr ? "التصنيفات" : "Catégories"}</a><a href="#how">{isAr ? "كيف يعمل؟" : "Comment ça marche ?"}</a></nav>
         <div className="actions">
           <button className="lang" onClick={() => setLanguage(isAr ? "fr" : "ar")}>{isAr ? "FR" : "عربي"}</button>
-          <button className="login" onClick={() => alert(isAr ? "تسجيل الحساب سيُضاف في المرحلة التالية." : "La création de compte sera ajoutée à l’étape suivante.")}>{isAr ? "دخول" : "Connexion"}</button>
+          <a className="login" href="/auth/sign-in">{isAr ? "دخول" : "Connexion"}</a>
           <button className="post" onClick={() => { setShowDraft(value => !value); setDraftStatus(""); }}>{showDraft ? (isAr ? "إغلاق النموذج" : "Fermer") : "＋ " + (isAr ? "أضف إعلانك" : "Déposer une annonce")}</button>
         </div>
       </header>
