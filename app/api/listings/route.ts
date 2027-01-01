@@ -41,17 +41,17 @@ export async function GET() {
     if (!user) return json(401, { error: "authentication_required" });
 
     const sql = getDatabase();
-    const rows = await sql`
-      WITH request_identity AS MATERIALIZED (
-        SELECT set_config('app.current_user_id', ${user.id}, true)
-      )
-      SELECT id, kind, category_slug, title, description, governorate_slug,
-             city, price_tnd::text AS price_tnd, status, created_at, updated_at
-      FROM public.listings, request_identity
-      WHERE owner_id = ${user.id}
-      ORDER BY updated_at DESC
-      LIMIT 50
-    `;
+    const [, rows] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`
+        SELECT id, kind, category_slug, title, description, governorate_slug,
+               city, price_tnd::text AS price_tnd, status, created_at, updated_at
+        FROM public.listings
+        WHERE owner_id = ${user.id}
+        ORDER BY updated_at DESC
+        LIMIT 50
+      `
+    ]);
     return json(200, { ok: true, listings: rows });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -95,46 +95,46 @@ export async function POST(request: Request) {
     const category = String(input.category);
     const sql = getDatabase();
 
-    const rows = await sql`
-      WITH request_identity AS MATERIALIZED (
-        SELECT set_config('app.current_user_id', ${user.id}, true)
-      ),
-      profile_upsert AS (
-        INSERT INTO public.profiles (id, display_name)
-        SELECT ${user.id}, ${user.name} FROM request_identity
-        ON CONFLICT (id) DO UPDATE
-          SET display_name = EXCLUDED.display_name, updated_at = now()
-        RETURNING id
-      ),
-      listing_insert AS (
-        INSERT INTO public.listings (
-          owner_id, category_slug, kind, title, description,
-          price_tnd, governorate_slug, city, status
+    const [, rows] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`
+        WITH profile_upsert AS (
+          INSERT INTO public.profiles (id, display_name)
+          VALUES (${user.id}, ${user.name})
+          ON CONFLICT (id) DO UPDATE
+            SET display_name = EXCLUDED.display_name, updated_at = now()
+          RETURNING id
+        ),
+        listing_insert AS (
+          INSERT INTO public.listings (
+            owner_id, category_slug, kind, title, description,
+            price_tnd, governorate_slug, city, status
+          )
+          SELECT
+            profile_upsert.id, ${category}, ${type}, ${String(input.title).trim()},
+            ${String(input.description).trim()}, ${amount(input.price)},
+            ${String(input.governorate)}, NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
+            'draft'
+          FROM profile_upsert
+          WHERE EXISTS (
+            SELECT 1 FROM public.categories
+            WHERE slug = ${category} AND kind = ${type} AND is_active = true
+          )
+          RETURNING id
+        ),
+        job_insert AS (
+          INSERT INTO public.job_details (
+            listing_id, contract_type, salary_min_tnd, salary_max_tnd
+          )
+          SELECT id, ${String(input.contractType || "").trim()},
+                 ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
+          FROM listing_insert
+          WHERE ${type} = 'job'
+          RETURNING listing_id
         )
-        SELECT
-          profile_upsert.id, ${category}, ${type}, ${String(input.title).trim()},
-          ${String(input.description).trim()}, ${amount(input.price)},
-          ${String(input.governorate)}, NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
-          'draft'
-        FROM profile_upsert
-        WHERE EXISTS (
-          SELECT 1 FROM public.categories
-          WHERE slug = ${category} AND kind = ${type} AND is_active = true
-        )
-        RETURNING id
-      ),
-      job_insert AS (
-        INSERT INTO public.job_details (
-          listing_id, contract_type, salary_min_tnd, salary_max_tnd
-        )
-        SELECT id, ${String(input.contractType || "").trim()},
-               ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
-        FROM listing_insert
-        WHERE ${type} = 'job'
-        RETURNING listing_id
-      )
-      SELECT id FROM listing_insert
-    `;
+        SELECT id FROM listing_insert
+      `
+    ]);
 
     if (!rows.length) {
       return json(422, { error: "category_not_available_for_listing_type" });
