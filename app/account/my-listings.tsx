@@ -32,10 +32,11 @@ export default function MyListings() {
         return data as { listings: Listing[] };
       })
       .then(data => {
-        if (active) setItems(data.listings);
+        setItems(data.listings);
+        setMessage("");
       })
       .catch(error => {
-        if (active) setMessage(error instanceof Error ? error.message : "تعذر تحميل الإعلانات.");
+        setMessage(error instanceof Error ? error.message : "تعذر تحميل الإعلانات.");
       })
       .finally(() => setLoading(false));
 
