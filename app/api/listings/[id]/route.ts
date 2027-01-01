@@ -105,10 +105,12 @@ export async function PATCH(request: Request, context: Context) {
     const existing = existingRows[0];
     if (!existing) return json(404, { error: "draft_not_found_or_not_editable" });
 
+    const categoryChanged = parsed.value.category !== undefined && parsed.value.category !== existing.category_slug;
+    const baseAttributes = categoryChanged ? {} : (existing.attributes ?? {});
     const patchAttributes = parsed.value.attributes;
     const mergedAttributes = patchAttributes && typeof patchAttributes === "object" && !Array.isArray(patchAttributes)
-      ? { ...(existing.attributes ?? {}), ...patchAttributes }
-      : patchAttributes === undefined ? (existing.attributes ?? {}) : patchAttributes;
+      ? { ...baseAttributes, ...patchAttributes }
+      : patchAttributes === undefined ? baseAttributes : patchAttributes;
     const input = cleanAttributes({
       type: existing.kind,
       category: existing.category_slug,
