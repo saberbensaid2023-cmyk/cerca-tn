@@ -1,6 +1,6 @@
 import { getAuth } from "../../../lib/auth/server";
 import { getDatabase } from "../../../lib/db/server";
-import { validateListingDraft } from "../../../lib/marketplace/listing-draft.mjs";
+import { validateListingDraft, type ListingDraftInput } from "../../../lib/marketplace/listing-draft.mjs";
 import { readBoundedJsonObject } from "../../../lib/security/bounded-json.mjs";
 
 export const runtime = "nodejs";
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     return json(400, { error: "unknown_fields", fields: unknownFields.slice(0, 20) });
   }
 
-  const input = { ...parsed.value, attributes: cleanAttributes(parsed.value.attributes) };
+  const input = { ...parsed.value, attributes: cleanAttributes(parsed.value.attributes) } as ListingDraftInput;
   const validation = validateListingDraft(input);
   if (!validation.valid) {
     return json(422, { error: "validation_failed", fields: validation.errors });
