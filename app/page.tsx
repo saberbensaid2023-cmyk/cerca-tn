@@ -15,12 +15,33 @@ const browserDraftStorage = {
   setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
   removeItem: (key: string) => window.localStorage.removeItem(key)
 };
+type PublicListing = {
+  id: string;
+  kind: "product" | "service" | "job";
+  category_slug: string;
+  category_ar: string;
+  category_fr: string;
+  title: string;
+  description: string;
+  price_tnd: string | null;
+  governorate_slug: string;
+  governorate_ar: string;
+  governorate_fr: string;
+  city: string | null;
+  created_at: string;
+  contract_type: string | null;
+  salary_min_tnd: string | null;
+  salary_max_tnd: string | null;
+};
+
 const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة","Ariana"],["ben-arous","بن عروس","Ben Arous"],["manouba","منوبة","La Manouba"],["nabeul","نابل","Nabeul"],["zaghouan","زغوان","Zaghouan"],["bizerte","بنزرت","Bizerte"],["beja","باجة","Béja"],["jendouba","جندوبة","Jendouba"],["kef","الكاف","Le Kef"],["siliana","سليانة","Siliana"],["sousse","سوسة","Sousse"],["monastir","المنستير","Monastir"],["mahdia","المهدية","Mahdia"],["sfax","صفاقس","Sfax"],["kairouan","القيروان","Kairouan"],["kasserine","القصرين","Kasserine"],["sidi-bouzid","سيدي بوزيد","Sidi Bouzid"],["gabes","قابس","Gabès"],["medenine","مدنين","Médenine"],["tataouine","تطاوين","Tataouine"],["gafsa","قفصة","Gafsa"],["tozeur","توزر","Tozeur"],["kebili","قبلي","Kébili"]] as const;
 
 
 export default function Home() {
   const [language, setLanguage] = useState<"ar" | "fr">("ar");
   const [query, setQuery] = useState("");
+  const [publicListings, setPublicListings] = useState<PublicListing[]>([]);
+  const [publicSearchState, setPublicSearchState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [showDraft, setShowDraft] = useState(false);
   const [draft, setDraft] = useState<ListingDraftInput>({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
@@ -84,6 +105,39 @@ export default function Home() {
     document.documentElement.lang = language;
     document.documentElement.dir = isAr ? "rtl" : "ltr";
   }, [language, isAr]);
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPublicSearchState("loading");
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      if (activeCategory) params.set("category", activeCategory);
+      try {
+        const response = await fetch(`/api/search?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("search_unavailable");
+        const data = await response.json() as { listings: PublicListing[] };
+        if (active) {
+          setPublicListings(data.listings);
+          setPublicSearchState("ready");
+        }
+      } catch {
+        if (active && !controller.signal.aborted) {
+          setPublicListings([]);
+          setPublicSearchState("unavailable");
+        }
+      }
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, activeCategory]);
+
   const filtered = useMemo(() => searchCategories(categories, query), [query]);
   return (
     <main className={isAr ? "site rtl" : "site ltr"} dir={isAr ? "rtl" : "ltr"}>
@@ -141,6 +195,26 @@ export default function Home() {
           {draftStatus && <p className="draft-success draft-wide" role="status">{draftStatusMessages[language][draftStatus]}{draftStatus === "signInRequired" && <> <a href="/auth/sign-in">{isAr ? "تسجيل الدخول" : "Connexion"}</a></>}</p>}
         </form>
       </section>}
+
+      <section className="public-results" aria-live="polite">
+        <div className="public-results-head">
+          <div><span className="kicker">{isAr ? "إعلانات السوق" : "Annonces du marché"}</span><h2>{isAr ? "أحدث الإعلانات" : "Dernières annonces"}</h2></div>
+          <span>{isAr ? "إعلانات منشورة فقط" : "Annonces publiées uniquement"}</span>
+        </div>
+        {publicSearchState === "loading" && <p className="public-results-note">{isAr ? "جارٍ البحث عن الإعلانات..." : "Recherche des annonces..."}</p>}
+        {publicSearchState === "unavailable" && <p className="public-results-note">{isAr ? "البحث في الإعلانات غير متاح حالياً. سيتم تفعيله بعد ربط قاعدة البيانات." : "La recherche d’annonces est momentanément indisponible. Elle sera activée après la connexion de la base de données."}</p>}
+        {publicSearchState === "ready" && publicListings.length === 0 && <p className="public-results-note">{isAr ? "لا توجد إعلانات منشورة تطابق بحثك حالياً." : "Aucune annonce publiée ne correspond à votre recherche."}</p>}
+        {publicSearchState === "ready" && publicListings.length > 0 && <div className="public-listing-grid">
+          {publicListings.map(item => <article className="public-listing-card" key={item.id}>
+            <span className="public-listing-kind">{item.kind === "job" ? (isAr ? "فرصة عمل" : "Emploi") : item.kind === "service" ? (isAr ? "خدمة" : "Service") : (isAr ? "منتج" : "Produit")}</span>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <div>{isAr ? item.category_ar : item.category_fr} · {isAr ? item.governorate_ar : item.governorate_fr}{item.city ? ` · ${item.city}` : ""}</div>
+            {item.price_tnd && <strong>{item.price_tnd} TND</strong>}
+            {item.kind === "job" && item.salary_min_tnd && <strong>{isAr ? "الراتب من" : "Salaire dès"} {item.salary_min_tnd} TND</strong>}
+          </article>)}
+        </div>}
+      </section>
 
       <section className="stats"><div><b>{categories.length}</b><span>{isAr ? "فئات أساسية" : "Catégories principales"}</span></div><div><b>24</b><span>{isAr ? "ولاية تونسية" : "Gouvernorats tunisiens"}</span></div><div><b>2</b><span>{isAr ? "لغتان للواجهة" : "Langues d’interface"}</span></div></section>
 
