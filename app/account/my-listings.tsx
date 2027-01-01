@@ -9,8 +9,16 @@ type Listing = {
   title: string;
   governorate_slug: string;
   city: string | null;
-  status: string;
+  status: "draft" | "pending_review" | "published" | "rejected" | "archived" | string;
   created_at: string;
+};
+
+const statusLabels: Record<string, string> = {
+  draft: "مسودة خاصة — غير منشورة",
+  pending_review: "قيد المراجعة — غير منشور",
+  published: "منشور",
+  rejected: "مرفوض — يحتاج إلى تعديل",
+  archived: "مؤرشف"
 };
 
 const typeLabels: Record<Listing["kind"], string> = {
@@ -60,7 +68,7 @@ export default function MyListings() {
 
   return (
     <section className="account-listings">
-      <h2>مسودات إعلاناتي</h2>
+      <h2>إعلاناتي</h2>
       {loading && <p>جارٍ تحميل إعلاناتك...</p>}
       {!loading && message && <p role="status">{message}</p>}
       {!loading && !message && items.length === 0 && <p>لا توجد إعلانات محفوظة في حسابك بعد.</p>}
@@ -70,8 +78,9 @@ export default function MyListings() {
             <li key={item.id}>
               <strong>{item.title}</strong>
               <span>{typeLabels[item.kind]} · {item.governorate_slug}{item.city ? ` · ${item.city}` : ""}</span>
-              <small>مسودة خاصة — غير منشورة</small>
-              <button type="button" className="delete-draft" onClick={() => deleteDraft(item.id)} disabled={deletingId === item.id}>{deletingId === item.id ? "جارٍ الحذف..." : "حذف المسودة"}</button>
+              <small>{statusLabels[item.status] || "حالة الإعلان غير معروفة"}</small>
+              <small>تاريخ الإضافة: {new Intl.DateTimeFormat("ar-TN", { dateStyle: "medium" }).format(new Date(item.created_at))}</small>
+              {item.status === "draft" && <button type="button" className="delete-draft" onClick={() => deleteDraft(item.id)} disabled={deletingId === item.id}>{deletingId === item.id ? "جارٍ الحذف..." : "حذف المسودة"}</button>}
             </li>
           ))}
         </ul>
