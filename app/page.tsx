@@ -20,9 +20,9 @@ export default function Home() {
     const result = loadListingDraft(window.localStorage);
     if (result.status === "restored" && result.draft) {
       setDraft(result.draft);
-      setDraftStatus("استعدنا مسودتك المحفوظة على هذا الجهاز.");
+      setDraftStatus(language === "ar" ? "استعدنا مسودتك المحفوظة على هذا الجهاز." : "Votre brouillon enregistré sur cet appareil a été restauré.");
     } else if (result.status === "unavailable") {
-      setDraftStatus("تعذر قراءة المسودة المحفوظة من هذا المتصفح.");
+      setDraftStatus(language === "ar" ? "تعذر قراءة المسودة المحفوظة من هذا المتصفح." : "Impossible de lire le brouillon enregistré dans ce navigateur.");
     }
   }, []);
   const saveDraftLocally = () => {
