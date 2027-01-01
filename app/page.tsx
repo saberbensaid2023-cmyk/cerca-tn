@@ -151,7 +151,7 @@ export default function Home() {
       </section>
 
       <section className="trust section" id="how"><div><span className="kicker">{isAr ? "حالة المشروع" : "État du projet"}</span><h2>{isAr ? "نبني السوق خطوة بخطوة." : "La marketplace se construit étape par étape."}</h2><p className="trust-intro">{isAr ? "النسخة الحالية تتيح استكشاف التصنيفات والبحث عن الفئات بالعربية والفرنسية وبعض الكلمات الدارجة." : "La version actuelle permet d’explorer les catégories et de les rechercher en arabe, en français et avec quelques expressions tunisiennes."}</p></div><div className="trust-points"><p><b>✓</b><span>{isAr ? "متاح الآن" : "Disponible"}<small>{isAr ? "تصفح جميع الفئات وتصنيفاتها الفرعية." : "Parcourir toutes les catégories et leurs sous-catégories."}</small></span></p><p><b>02</b><span>{isAr ? "قيد التطوير" : "En développement"}<small>{isAr ? "الحسابات ونشر الإعلانات وإدارة الصور." : "Comptes, publication et gestion des photos."}</small></span></p><p><b>03</b><span>{isAr ? "المرحلة التالية" : "Étape suivante"}<small>{isAr ? "البحث في الإعلانات والتواصل والإبلاغ عن المخالفات." : "Recherche d’annonces, contact et signalement."}</small></span></p></div></section>
-      <footer><a className="brand" href="#"><span className="brand-mark">C</span><span>Cerca<span className="dot">.tn</span></span></a><span>{isAr ? "Cerca — ما تبحث عنه، أقرب إليك." : "Cerca — Lo que buscas, más cerca."}</span><small>© 2027 Cerca.tn</small></footer>
+      <footer><a className="brand" href="#"><span className="brand-mark">C</span><span>Cerca<span className="dot">.tn</span></span></a><span>{isAr ? "Cerca — ما تبحث عنه، أقرب إليك." : "Cerca — Ce que vous cherchez, plus près de vous."}</span><small>© 2027 Cerca.tn</small></footer>
     </main>
   );
 }
