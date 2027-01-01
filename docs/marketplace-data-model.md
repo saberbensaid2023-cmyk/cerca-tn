@@ -71,6 +71,7 @@ This is a planned seed list, not yet inserted into a database.
 | `categories` | Hierarchical categories | Stable slug, Arabic/French labels, optional parent category, active flag, sort order. This catalogue must remain open to unlimited additions. |
 | `listings` | Main marketplace object | Owner, category, broad listing kind (product/service/job where relevant), title, description, price in TND when relevant, condition when relevant, governorate, optional city text, moderation status, taxonomy schema version, timestamps and expiry. |
 | `listing_images` | Image metadata for a listing | Listing FK, owner, private Storage object path, order, dimensions and moderation state. Never store service-role credentials or trust a client-supplied public URL. |
+| `listing_contact_preferences` | Per-listing contact choices | Listing FK, owner, enabled methods (`internal`, `whatsapp`, `phone_call`), private normalized phone, explicit phone visibility and timestamps. Do not expose the private phone column in public listing queries. |
 | `favorites` | Saved listings | Composite unique key of user and listing. |
 | `reports` | User reports for scams, prohibited items, misleading content or abuse | Reporter, listing, reason, optional details, moderation status and timestamps. |
 | `listing_moderation_events` | Private moderation history | Listing, moderator, action, reason and timestamp. Not readable by ordinary users. |
@@ -115,6 +116,7 @@ A normal user must never be able to set a listing directly to `published`.
 5. Owner updates must preserve ownership and must not permit self-publication or moderator-only fields to be changed.
 6. Favorites and reports are private to their creator, except that moderators can access reports for review.
 7. Profiles expose only explicitly public fields. Contact details remain private and are shared only through a deliberate contact workflow.
+7a. Listing contact preferences are owner-managed. Public responses expose only explicitly enabled contact actions; never return the private phone value by default. WhatsApp requires explicit opt-in; a public phone-call link additionally requires explicit public phone visibility.
 8. Moderation events and internal risk signals belong in a private schema or tightly restricted tables.
 9. Do not use editable user metadata as an authorization source. Do not expose a service-role or secret key in browser code.
 10. Storage access must be governed by policies on `storage.objects`. Prefer private uploads and permit public reads only for images attached to published listings. Upload paths must be scoped to the authenticated owner.
