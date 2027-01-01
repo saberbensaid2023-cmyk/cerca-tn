@@ -93,67 +93,75 @@ export async function POST(request: Request) {
     const input = parsed.value;
     const type = input.type as "product" | "service" | "job";
     const category = String(input.category);
+    const listingId = crypto.randomUUID();
     const sql = getDatabase();
 
-    const [, rows] = await sql.transaction((txn) => [
+    // Keep parent and child writes in separate statements inside one transaction.
+    // RLS policies on child tables must see the newly inserted parent listing.
+    const [, , listingRows] = await sql.transaction((txn) => [
       txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
       txn`
-        WITH profile_upsert AS (
-          INSERT INTO public.profiles (id, display_name)
-          VALUES (${user.id}, ${user.name})
-          ON CONFLICT (id) DO UPDATE
-            SET display_name = EXCLUDED.display_name, updated_at = now()
-          RETURNING id
-        ),
-        listing_insert AS (
-          INSERT INTO public.listings (
-            owner_id, category_slug, kind, title, description,
-            price_tnd, governorate_slug, city, status
-          )
-          SELECT
-            profile_upsert.id, ${category}, ${type}, ${String(input.title).trim()},
-            ${String(input.description).trim()}, ${amount(input.price)},
-            ${String(input.governorate)}, NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
-            'draft'
-          FROM profile_upsert
-          WHERE EXISTS (
-            SELECT 1 FROM public.categories
-            WHERE slug = ${category} AND kind = ${type} AND is_active = true
-          )
-          RETURNING id
-        ),
-        job_insert AS (
-          INSERT INTO public.job_details (
-            listing_id, contract_type, salary_min_tnd, salary_max_tnd
-          )
-          SELECT id, ${String(input.contractType || "").trim()},
-                 ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
-          FROM listing_insert
-          WHERE ${type} = 'job'
-          RETURNING listing_id
-        ),
-        attribute_insert AS (
-          INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
-          SELECT listing_insert.id, definitions.id, supplied.value
-          FROM listing_insert
-          CROSS JOIN LATERAL jsonb_each(${JSON.stringify(input.attributes || {})}::jsonb)
-            AS supplied(attribute_key, value)
-          JOIN public.category_attributes definitions
-            ON definitions.category_slug = ${category}
-           AND definitions.attribute_key = supplied.attribute_key
-          RETURNING listing_id
+        INSERT INTO public.profiles (id, display_name)
+        VALUES (${user.id}, ${user.name})
+        ON CONFLICT (id) DO UPDATE
+          SET display_name = EXCLUDED.display_name, updated_at = now()
+      `,
+      txn`
+        INSERT INTO public.listings (
+          id, owner_id, category_slug, kind, title, description,
+          price_tnd, governorate_slug, city, status
         )
-        SELECT id FROM listing_insert
+        SELECT
+          ${listingId}, ${user.id}, ${category}, ${type},
+          ${String(input.title).trim()}, ${String(input.description).trim()},
+          ${amount(input.price)}, ${String(input.governorate)},
+          NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
+          'draft'
+        WHERE EXISTS (
+          SELECT 1 FROM public.categories
+          WHERE slug = ${category} AND kind = ${type} AND is_active = true
+        )
+        RETURNING id
+      `,
+      txn`
+        INSERT INTO public.job_details (
+          listing_id, contract_type, salary_min_tnd, salary_max_tnd
+        )
+        SELECT
+          ${listingId}, ${String(input.contractType || "").trim()},
+          ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
+        WHERE ${type} = 'job'
+          AND EXISTS (
+            SELECT 1 FROM public.listings
+            WHERE id = ${listingId}
+              AND owner_id = ${user.id}
+              AND status = 'draft'
+          )
+      `,
+      txn`
+        INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
+        SELECT ${listingId}, definitions.id, supplied.value
+        FROM jsonb_each(${JSON.stringify(input.attributes || {})}::jsonb)
+          AS supplied(attribute_key, value)
+        JOIN public.category_attributes definitions
+          ON definitions.category_slug = ${category}
+         AND definitions.attribute_key = supplied.attribute_key
+        WHERE EXISTS (
+          SELECT 1 FROM public.listings
+          WHERE id = ${listingId}
+            AND owner_id = ${user.id}
+            AND status = 'draft'
+        )
       `
     ]);
 
-    if (!rows.length) {
+    if (!listingRows.length) {
       return json(422, { error: "category_not_available_for_listing_type" });
     }
 
     return json(201, {
       ok: true,
-      listing: { id: rows[0].id, status: "draft" },
+      listing: { id: listingRows[0].id, status: "draft" },
       message: "Listing saved as a private draft. It has not been submitted for review or published."
     });
   } catch (error) {
