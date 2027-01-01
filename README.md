@@ -6,7 +6,8 @@
 
 This repository currently contains the first responsive frontend scaffold:
 - Arabic-first RTL landing page with an Arabic/French language switch.
-- Search text field and location field (interface only; no live search yet).
+- Arabic/French category discovery with a small curated synonym list that includes common Tunisian Arabic terms. This filters the eight local category definitions only; it does not search listings.
+- Responsive search field for category discovery; no location selector is currently exposed because location filtering is not implemented.
 - Initial categories for vehicles, property, electronics, home, services, jobs, fashion, and agriculture.
 - Responsive layout for desktop and mobile.
 - Document language and text direction update when the user switches languages.
@@ -21,7 +22,7 @@ This is an early frontend foundation, not a live marketplace. The following are 
 - Moderation, reporting, and anti-fraud workflows.
 - Production hosting and domain configuration.
 
-The search, login, and publish controls are placeholders. Do not treat them as working marketplace services.
+The login and publish controls are placeholders. Category discovery runs locally in the browser, but there is no listing search. Do not treat them as working marketplace services.
 
 ## Run locally
 
@@ -43,7 +44,7 @@ npm start
 
 ## Recommended next milestones
 
-1. Run and validate the frontend build; fix accessibility and responsive issues.
+1. Validate the frontend build and continue accessibility and responsive checks.
 2. Design the PostgreSQL data model and authorization rules before adding user data.
 3. Implement authentication and listing management.
 4. Add secure image uploads, reporting, moderation, and anti-scam safeguards.
