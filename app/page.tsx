@@ -6,6 +6,11 @@ import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 
 const draftCategories = [{ value: "vehicles", ar: "سيارات", fr: "Véhicules", type: "product" }, { value: "real-estate", ar: "عقارات", fr: "Immobilier", type: "product" }, { value: "electronics", ar: "هواتف وإلكترونيات", fr: "Téléphones et high-tech", type: "product" }, { value: "home-furniture", ar: "منزل وأثاث", fr: "Maison et meubles", type: "product" }, { value: "services", ar: "خدمات وحرف", fr: "Services et artisanat", type: "service" }, { value: "jobs", ar: "وظائف", fr: "Emploi", type: "job" }, { value: "fashion", ar: "ملابس وإكسسوارات", fr: "Mode et accessoires", type: "product" }, { value: "agriculture", ar: "فلاحة ومعدات", fr: "Agriculture et matériel", type: "product" }];
+const browserDraftStorage = {
+  getItem: (key: string) => window.localStorage.getItem(key),
+  setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
+  removeItem: (key: string) => window.localStorage.removeItem(key)
+};
 const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة","Ariana"],["ben-arous","بن عروس","Ben Arous"],["manouba","منوبة","La Manouba"],["nabeul","نابل","Nabeul"],["zaghouan","زغوان","Zaghouan"],["bizerte","بنزرت","Bizerte"],["beja","باجة","Béja"],["jendouba","جندوبة","Jendouba"],["kef","الكاف","Le Kef"],["siliana","سليانة","Siliana"],["sousse","سوسة","Sousse"],["monastir","المنستير","Monastir"],["mahdia","المهدية","Mahdia"],["sfax","صفاقس","Sfax"],["kairouan","القيروان","Kairouan"],["kasserine","القصرين","Kasserine"],["sidi-bouzid","سيدي بوزيد","Sidi Bouzid"],["gabes","قابس","Gabès"],["medenine","مدنين","Médenine"],["tataouine","تطاوين","Tataouine"],["gafsa","قفصة","Gafsa"],["tozeur","توزر","Tozeur"],["kebili","قبلي","Kébili"]] as const;
 
 export default function Home() {
@@ -17,7 +22,7 @@ export default function Home() {
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState("");
   useEffect(() => {
-    const result = loadListingDraft(window.localStorage);
+    const result = loadListingDraft(browserDraftStorage);
     if (result.status === "restored" && result.draft) {
       setDraft(result.draft);
       setDraftStatus(language === "ar" ? "استعدنا مسودتك المحفوظة على هذا الجهاز." : "Votre brouillon enregistré sur cet appareil a été restauré.");
@@ -26,7 +31,7 @@ export default function Home() {
     }
   }, []);
   const saveDraftLocally = () => {
-    const result = saveListingDraft(window.localStorage, draft);
+    const result = saveListingDraft(browserDraftStorage, draft);
     setDraftErrors(result.errors);
     if (result.saved) {
       setDraftStatus(isAr ? "حُفظت المسودة على هذا الجهاز فقط. لم تُرسل إلى أي خادم." : "Brouillon enregistré uniquement sur cet appareil. Aucune donnée n’a été envoyée à un serveur.");
@@ -37,7 +42,7 @@ export default function Home() {
     }
   };
   const clearLocalDraft = () => {
-    const result = removeListingDraft(window.localStorage);
+    const result = removeListingDraft(browserDraftStorage);
     if (result.removed) {
       setDraft({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
       setDraftErrors({});
