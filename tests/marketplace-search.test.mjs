@@ -145,3 +145,28 @@ test("uses one extensible category registry for discovery and listing types", ()
   assert.equal(categories.find(({ id }) => id === "services").type, "service");
   assert.equal(categories.find(({ id }) => id === "jobs").type, "job");
 });
+
+
+test("validates every registered category using its declared listing type", () => {
+  for (const category of categories) {
+    const draft = {
+      type: category.type,
+      category: category.id,
+      title: "Annonce de test complète",
+      description: "Description suffisamment longue pour valider cette annonce.",
+      governorate: "tunis",
+      ...(category.type === "job" ? { contractType: "CDD" } : {})
+    };
+    assert.equal(
+      validateListingDraft(draft).valid,
+      true,
+      `Registered category ${category.id} should accept its declared type`
+    );
+
+    const wrongType = category.type === "product" ? "service" : "product";
+    assert.ok(
+      validateListingDraft({ ...draft, type: wrongType }).errors.category,
+      `Registered category ${category.id} should reject a mismatched listing type`
+    );
+  }
+});
