@@ -4,6 +4,8 @@ export interface MarketplaceSubcategory {
 }
 
 export interface MarketplaceCategory {
+  id: string;
+  type: "product" | "service" | "job";
   icon: string;
   ar: string;
   fr: string;
