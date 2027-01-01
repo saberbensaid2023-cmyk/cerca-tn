@@ -131,6 +131,17 @@ export async function POST(request: Request) {
           FROM listing_insert
           WHERE ${type} = 'job'
           RETURNING listing_id
+        ),
+        attribute_insert AS (
+          INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
+          SELECT listing_insert.id, definitions.id, supplied.value
+          FROM listing_insert
+          CROSS JOIN LATERAL jsonb_each(${JSON.stringify(input.attributes || {})}::jsonb)
+            AS supplied(attribute_key, value)
+          JOIN public.category_attributes definitions
+            ON definitions.category_slug = ${category}
+           AND definitions.attribute_key = supplied.attribute_key
+          RETURNING listing_id
         )
         SELECT id FROM listing_insert
       `
