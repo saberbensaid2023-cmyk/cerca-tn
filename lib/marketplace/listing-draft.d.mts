@@ -11,6 +11,7 @@ export interface ListingDraftInput {
   contractType?: string;
   salaryMin?: number | string;
   salaryMax?: number | string;
+  attributes?: Record<string, string | number | boolean | null>;
 }
 export function validateListingDraft(input: ListingDraftInput): {
   valid: boolean;
