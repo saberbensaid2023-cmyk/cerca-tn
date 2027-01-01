@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const roleMigration = await readFile(new URL("../db/migrations/0006_create_app_role.sql", import.meta.url), "utf8");
+
+test("application database role cannot bypass RLS or inherit Neon admin privileges", () => {
+  assert.match(roleMigration, /CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS/);
+  assert.match(roleMigration, /ALTER ROLE cerca_app WITH LOGIN NOINHERIT NOBYPASSRLS/);
+  assert.match(roleMigration, /REVOKE neon_superuser FROM cerca_app/);
+  assert.doesNotMatch(roleMigration, /BYPASSRLS\s*;\s*--?\s*grant/i);
+});
+
+test("application role receives only the table grants needed by current routes", () => {
+  assert.match(roleMigration, /GRANT CONNECT ON DATABASE neondb TO cerca_app/);
+  assert.match(roleMigration, /GRANT USAGE ON SCHEMA public TO cerca_app/);
+  assert.match(roleMigration, /GRANT SELECT, INSERT, UPDATE ON public\.profiles TO cerca_app/);
+  assert.match(roleMigration, /public\.listings,\s*public\.job_details,\s*public\.listing_attribute_values\s*TO cerca_app/);
+  assert.doesNotMatch(roleMigration, /GRANT ALL PRIVILEGES ON ALL TABLES/i);
+  assert.doesNotMatch(roleMigration, /PASSWORD\s*['"]/i);
+});
