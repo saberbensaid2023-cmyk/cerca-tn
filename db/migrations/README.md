@@ -7,7 +7,7 @@ Cerca uses plain PostgreSQL migrations in this directory.
 - `0001_marketplace_core.sql` creates the first marketplace tables and seeds Tunisia's 24 governorates.
 - `0002_seed_marketplace_categories.sql` idempotently seeds the 12 current top-level marketplace categories. It was applied successfully in Neon on 2027-01-01 (`INSERT 12`, `COMMIT`).
 - `0003_align_identity_ids_with_neon_auth.sql` changes user identity columns to `text`, matching Neon Managed Better Auth's opaque string user IDs while preserving any existing UUID values as text. Apply this before integrating user ownership.
-- It enables Row Level Security (RLS) on every application table and intentionally creates **no permissive policies**. This means application reads/writes remain blocked until Managed Better Auth is integrated and the matching owner/moderator policies are added and tested.
+- `0001_marketplace_core.sql` enables Row Level Security (RLS) on every application table and intentionally creates **no permissive policies**. Application reads/writes remain blocked until Managed Better Auth is integrated and matching owner/moderator policies are added and tested.
 - It does not create users, credentials, Neon Auth, Object Storage, or Render environment variables.
 - It does not publish listings. New listings default to `draft`; the public state must only be assigned by a trusted moderation workflow.
 
