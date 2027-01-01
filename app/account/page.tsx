@@ -42,7 +42,7 @@ async function AccountStatus() {
       <span className="kicker">حساب Cerca</span>
       <h1>مرحباً، {session.user.name || "بك"}</h1>
       <p>{session.user.email}</p>
-      <p>تم التحقق من جلسة الدخول. إدارة الإعلانات والملف الشخصي ستُفعّل بعد ربط قاعدة البيانات.</p>
+      <p>تم التحقق من جلسة الدخول. يمكنك حفظ مسوداتك الخاصة؛ نشر الإعلانات سيظل معطلاً حتى اكتمال المراجعة والحماية.</p>
       <MyListings />
       <SignOutButton />
       <Link className="auth-home" href="/">العودة إلى السوق</Link>
