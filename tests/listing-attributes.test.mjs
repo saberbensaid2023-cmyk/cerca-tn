@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateListingDraft } from "../lib/marketplace/listing-draft.mjs";
 import { categoryAttributeDefinitions } from "../lib/marketplace/taxonomy.mjs";
+
+const categoryAttributeMigration = await readFile(new URL("../db/migrations/0004_seed_category_attributes.sql", import.meta.url), "utf8");
 
 const base = {
   type: "product",
@@ -16,6 +19,17 @@ test("category fields are defined as extensible taxonomy data", () => {
   assert.ok(categoryAttributeDefinitions.vehicles.some((field) => field.key === "mileage_km"));
   assert.ok(categoryAttributeDefinitions["real-estate"].some((field) => field.key === "area_m2"));
   assert.ok(categoryAttributeDefinitions.electronics.some((field) => field.key === "storage_gb"));
+});
+
+
+test("database category attribute seed matches every application form field", () => {
+  const seeded = [...categoryAttributeMigration.matchAll(/^  \\('([^']+)','([^']+)'/gm)]
+    .map((match) => `${match[1]}:${match[2]}`)
+    .sort();
+  const configured = Object.entries(categoryAttributeDefinitions)
+    .flatMap(([category, fields]) => fields.map((field) => `${category}:${field.key}`))
+    .sort();
+  assert.deepEqual(seeded, configured);
 });
 
 test("validates category-specific numeric and select attributes", () => {
