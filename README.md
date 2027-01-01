@@ -58,3 +58,7 @@ npm run build
 - Keep database credentials and auth secrets out of Git, client bundles, logs and chat.
 - Use the non-privileged `cerca_app` database role for application requests; reserve administrative credentials for migrations.
 - Keep hosting and database usage on free tiers. Never upgrade or enable paid usage without explicit approval.
+
+## Moderation queue work in progress
+
+An owner-only endpoint has been added to move a private draft into `pending_review`. Its production database policy is migration `0007_allow_owner_listing_submission.sql`; that migration is committed but not yet applied to Neon production, so submission is not enabled in the live UI. The endpoint does not publish listings. Do not apply it until the migration is reviewed and then verified with owner and cross-account tests.
