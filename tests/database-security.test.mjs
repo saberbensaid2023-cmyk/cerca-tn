@@ -33,7 +33,10 @@ test("listing API sets trusted session identity in the same Neon transaction", (
   assert.ok(route.includes("getAuth().getSession()"));
   assert.ok(route.includes("sql.transaction"));
   assert.ok(route.includes("set_config('app.current_user_id'"));
-  assert.ok(route.includes("owner_id, category_slug, kind"));
+  assert.ok(route.includes("id, owner_id, category_slug, kind"));
+  assert.ok(route.includes("INSERT INTO public.job_details"));
+  assert.ok(route.includes("INSERT INTO public.listing_attribute_values"));
+  assert.ok(!route.includes("WITH profile_upsert"));
   assert.ok(!route.includes("ownerId"));
 });
 
