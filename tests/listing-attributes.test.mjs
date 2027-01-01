@@ -51,3 +51,16 @@ test("does not accept another category's fields", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors["attributes.area_m2"]);
 });
+
+
+test("every configured select option has Arabic and French labels", () => {
+  for (const fields of Object.values(categoryAttributeDefinitions)) {
+    for (const field of fields) {
+      if (field.type !== "select") continue;
+      for (const option of field.options || []) {
+        assert.ok(field.optionLabels?.[option]?.ar);
+        assert.ok(field.optionLabels?.[option]?.fr);
+      }
+    }
+  }
+});
