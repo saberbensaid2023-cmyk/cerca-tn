@@ -2,31 +2,34 @@
 
 **Lo que buscas, más cerca.** A Tunisia-wide marketplace for products, services and job opportunities.
 
-## Current implementation
+## Implemented in the repository
 
-This repository currently contains the first responsive frontend scaffold:
-- Arabic-first RTL landing page with an Arabic/French language switch.
-- Arabic/French category discovery with a small curated synonym list that includes common Tunisian Arabic terms. This filters the 12 local category definitions only; it does not search listings.
-- Responsive search field for category discovery; no location selector is currently exposed because location filtering is not implemented.
-- The 12 current top-level categories cover vehicles, property, electronics, home and furniture, services, jobs, fashion, agriculture, pets, sports and leisure, babies and children, and professional equipment.
-- Responsive layout for desktop and mobile.
-- Document language and text direction update when the user switches languages.
+- Arabic-first RTL interface with Arabic/French language switching.
+- Twelve top-level marketplace categories and 24 Tunisian governorates in the database seed.
+- Category discovery with Arabic, French, Tunisian Arabic/Darja aliases, spelling normalization and typo tolerance.
+- Listing draft validation for products, services and jobs, including prices, job salary ranges and required contract details.
+- Neon Managed Better Auth integration code: sign-up, sign-in and server-side session verification.
+- Server API for creating, listing, editing and deleting a user's private drafts.
+- Public search API for published listings only, with bounded text, category, governorate and listing-type filters.
+- PostgreSQL schema, category-field seed, owner-scoped RLS policies and a dedicated least-privilege application role migration.
+- Automated Node.js tests and a production Next.js build in GitHub Actions.
 
-## Important limitations
+## Important live-service limitations
 
-This is an early frontend foundation, not a live marketplace. The Render service is configured on its free plan, but a configured service does not mean every latest GitHub commit is deployed or that marketplace workflows are live. The production framework is Next.js 16.5.3; CI runs a production build and reports npm audit findings. The following are **not implemented or connected**:
-- User registration, login, and account management.
-- Real listings, listing creation, editing, and deletion.
-- Database, image storage, and messaging.
-- Search backend, location filtering, and AI features.
-- Moderation, reporting, and anti-fraud workflows.
-- A Render web service and the default `onrender.com` address are configured; a custom domain is not documented as connected.
+The repository contains these backend implementations, but they are **not yet live on the production site**:
 
-The login and publish controls are placeholders. Category discovery runs locally in the browser, but there is no listing search. Do not treat them as working marketplace services.
+- Neon migrations 0001–0003 were applied by the user. Migrations 0004–0006 are committed and still need to be applied in order.
+- Neon Managed Better Auth is not yet configured in Render. The secure environment variables `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are still required.
+- The application database role must be created by migration 0006, its password generated/reset in Neon, and its connection string stored in Render as `NEON_DATABASE_URL`. Do not use the privileged `neondb_owner` role for application traffic because it bypasses RLS.
+- The latest authentication and database changes have not been deployed to Render. Deploy only when the existing free build capacity allows; do not upgrade or enable paid usage.
+- There is no public listing publication or moderator workflow yet. New listings remain private drafts.
+- Image upload/storage, private messaging, reporting UI, and anti-fraud operations are not live.
+- Search currently uses parameterized PostgreSQL `ILIKE` matching; large-scale search needs measured indexing and performance work.
+- No sample or fabricated listings are presented as real user content.
 
 ## Run locally
 
-Requires Node.js 18.17 or newer.
+Requires Node.js 20.
 
 ```bash
 npm install
@@ -35,29 +38,18 @@ npm run dev
 
 Open http://localhost:3000.
 
-To create a production build:
+Run tests and a production build:
 
 ```bash
+npm run test:search
 npm run build
-npm start
 ```
-
-## Marketplace data model
-
-The proposed production schema, ownership rules, moderation lifecycle, location model and security requirements are documented in [docs/marketplace-data-model.md](docs/marketplace-data-model.md). This is a design document only; no Cerca database or authentication project has been provisioned.
-
-## Recommended next milestones
-
-1. Validate the frontend build and continue accessibility and responsive checks.
-2. Design the PostgreSQL data model and authorization rules before adding user data.
-3. Implement authentication and listing management.
-4. Add secure image uploads, reporting, moderation, and anti-scam safeguards.
-5. Implement Tunisia-wide governorate/city filtering and Arabic/French/Darja-aware search.
-6. Add AI-assisted categorization and listing quality checks only after the core listing flow is reliable.
 
 ## Project principles
 
 - Serve all of Tunisia, not a single city or region.
-- Support individuals, shops, companies, service providers, and job seekers.
-- Keep the experience simple, multilingual, and usable on low-end mobile devices.
-- Never display sample or fabricated listings as real user listings.
+- Support individuals, shops, companies, service providers and job seekers.
+- Keep the experience multilingual, simple and usable on low-end mobile devices.
+- Keep database credentials and auth secrets out of Git, client bundles, logs and chat.
+- Use a non-privileged database role for application requests; reserve administrative credentials for migrations.
+- Keep the deployment and database on free tiers. Never upgrade or add billing credentials without explicit approval.
