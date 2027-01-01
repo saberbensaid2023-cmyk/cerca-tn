@@ -4,28 +4,32 @@ Cerca uses plain PostgreSQL migrations in this directory.
 
 ## Migration history
 
-- `0001_marketplace_core.sql` creates the marketplace tables and seeds Tunisia's 24 governorates. Applied successfully by the user in Neon on 2027-01-01 (19 successful statements and COMMIT).
-- `0002_seed_marketplace_categories.sql` idempotently seeds the 12 top-level categories. Applied successfully by the user in Neon on 2027-01-01 (`INSERT 12` and COMMIT).
-- `0003_align_identity_ids_with_neon_auth.sql` changes user identity columns to text for Neon Managed Better Auth opaque IDs. Applied successfully by the user in Neon on 2027-01-01 (seven ALTER statements and COMMIT).
-- `0004_seed_category_attributes.sql` seeds 20 localized, category-specific field definitions used by the listing form. **Committed but not yet applied in Neon.**
-- `0005_force_owner_scoped_rls.sql` forces RLS on all application tables and adds public catalogue reads plus owner-only draft access. **Committed but not yet applied in Neon.**
-- `0006_create_app_role.sql` creates a dedicated login role with `NOBYPASSRLS` and only the table grants needed by current server routes. It deliberately contains no password. **Committed but not yet applied in Neon.**
+The project owner confirmed that migrations `0001` through `0006` were applied successfully in the Neon production branch on 2027-01-01. Do not ask the owner to rerun them.
+
+- `0001_marketplace_core.sql` creates marketplace tables and seeds Tunisia's 24 governorates.
+- `0002_seed_marketplace_categories.sql` seeds the 12 top-level marketplace categories.
+- `0003_align_identity_ids_with_neon_auth.sql` changes identity columns to text for Neon Managed Better Auth opaque IDs.
+- `0004_seed_category_attributes.sql` seeds localized, category-specific field definitions used by listing validation.
+- `0005_force_owner_scoped_rls.sql` forces RLS on application tables and adds public catalogue reads plus owner-only draft access.
+- `0006_create_app_role.sql` creates the dedicated login role `cerca_app` with `NOBYPASSRLS` and only the table grants needed by current server routes. It deliberately contains no password.
 
 ## Security model
 
-The server verifies the Better Auth session, derives the user ID from that session (never from submitted JSON), and sets `app.current_user_id` inside the same parameterized SQL transaction. Migration 0005 uses that transaction-local value in RLS policies. The application must connect as `cerca_app`, never as the privileged `neondb_owner` role. The connection string is server-only and must never be exposed to browser code.
+The server verifies the Better Auth session, derives the user ID from that session (never from submitted JSON), and sets `app.current_user_id` inside the same parameterized SQL transaction. Migration 0005 uses that transaction-local value in RLS policies. The application must connect as `cerca_app`, never as the privileged `neondb_owner` role. The server-side connection string must never be exposed to browser code.
 
-Public listing publication is intentionally not implemented. New submissions are saved only with status `draft`; no user-facing endpoint can set `published`. Moderator/admin workflows remain unavailable.
+The database client fails closed unless `NEON_DATABASE_URL` is a PostgreSQL URL whose username is exactly `cerca_app`.
 
-## Safe application procedure
+## Current application limitations
 
-1. Confirm the target is Cerca project `small-glitter-21449284`, branch `production`, Frankfurt, Neon Free.
-2. Do not rerun 0001–0003; they are already applied.
-3. Apply the remaining migrations in numeric order: 0004, then 0005, then 0006. Run each file once and wait for its successful COMMIT before moving to the next.
-4. Migration 0006 creates the SQL role `cerca_app` without a password. Only after it succeeds, set/reset that role's password through Neon Console and store its connection string as Render `NEON_DATABASE_URL`. Never paste secrets into chat or commit them.
-5. Test anonymous denial, owner draft creation/read, and cross-account denial before enabling any broader functionality.
+Public listing publication is intentionally not implemented. New submissions are saved only with status `draft`; no user-facing endpoint can set `published`. Moderator/admin workflows remain unavailable. Image upload, private messaging and public listing media remain future work.
 
-Never use credentials or databases from any other project. Do not upgrade or enable paid usage.
+## Safe operational rules
+
+1. Do not rerun migrations 0001–0006 on the live database.
+2. Keep the `cerca_app` role non-superuser and `NOBYPASSRLS`, with no inherited role memberships.
+3. Store the database URL and auth cookie secret only in the hosting provider's secret environment interface. Never paste secrets into chat or commit them.
+4. Test anonymous denial, owner draft creation/read and cross-account denial before enabling broader functionality.
+5. Never use credentials or databases from another project. Do not upgrade or enable paid usage.
 
 ## Rollback
 
