@@ -25,6 +25,8 @@ export default function Home() {
         </div>
       </header>
 
+      <div className="status-note" role="status">{isAr ? "نسخة أولية قيد التطوير: يمكنك استكشاف الفئات فقط حالياً؛ نشر الإعلانات والحسابات والتواصل لم تُفعّل بعد." : "Version initiale en développement : explorez les catégories. Les comptes, la publication et la messagerie ne sont pas encore activés."}</div>
+
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><span className="pulse" /> {isAr ? "السوق التونسي، أقرب إليك" : "Le marché tunisien, plus proche de vous"}</div>
@@ -48,7 +50,7 @@ export default function Home() {
         {activeCategory && categories.filter(c => c.ar === activeCategory).map(c => <div className="subcategory-panel" key={c.ar}><div className="subcategory-heading">{isAr ? `تصفح ${c.ar}` : `Explorer : ${c.fr}`}</div><div className="subcategory-list">{c.subcategories.map(item => <button key={item.ar} onClick={() => setQuery(isAr ? item.ar : item.fr)}>{isAr ? item.ar : item.fr}<span>↗</span></button>)}</div><p>{isAr ? "هذه أقسام التصنيف؛ عرض الإعلانات الفعلية سيتاح بعد تشغيل النشر والبحث." : "Ces sous-catégories structurent le catalogue. Les annonces réelles seront affichées après l’activation de la publication et de la recherche."}</p></div>)}
       </section>
 
-      <section className="trust section" id="how"><div><span className="kicker">{isAr ? "تجربة أسهل" : "Une expérience plus simple"}</span><h2>{isAr ? "سوق واحد، فرص كثيرة." : "Un marché, mille possibilités."}</h2></div><div className="trust-points"><p><b>01</b><span>{isAr ? "ابحث بسهولة" : "Recherchez facilement"}<small>{isAr ? "اكتب ما تحتاجه بلغتك." : "Décrivez ce que vous cherchez."}</small></span></p><p><b>02</b><span>{isAr ? "تواصل مباشرة" : "Contactez directement"}<small>{isAr ? "تواصل مع البائع أو مقدم الخدمة." : "Échangez avec le vendeur ou prestataire."}</small></span></p><p><b>03</b><span>{isAr ? "اتفق بثقة" : "Échangez avec confiance"}<small>{isAr ? "تحقق من التفاصيل قبل أي تعامل." : "Vérifiez les détails avant tout accord."}</small></span></p></div></section>
+      <section className="trust section" id="how"><div><span className="kicker">{isAr ? "حالة المشروع" : "État du projet"}</span><h2>{isAr ? "نبني السوق خطوة بخطوة." : "La marketplace se construit étape par étape."}</h2><p className="trust-intro">{isAr ? "النسخة الحالية تتيح استكشاف التصنيفات والبحث عن الفئات بالعربية والفرنسية وبعض الكلمات الدارجة." : "La version actuelle permet d’explorer les catégories et de les rechercher en arabe, en français et avec quelques expressions tunisiennes."}</p></div><div className="trust-points"><p><b>✓</b><span>{isAr ? "متاح الآن" : "Disponible"}<small>{isAr ? "تصفح 8 فئات وتصنيفاتها الفرعية." : "Parcourir 8 catégories et leurs sous-catégories."}</small></span></p><p><b>02</b><span>{isAr ? "قيد التطوير" : "En développement"}<small>{isAr ? "الحسابات ونشر الإعلانات وإدارة الصور." : "Comptes, publication et gestion des photos."}</small></span></p><p><b>03</b><span>{isAr ? "المرحلة التالية" : "Étape suivante"}<small>{isAr ? "البحث في الإعلانات والتواصل والإبلاغ عن المخالفات." : "Recherche d’annonces, contact et signalement."}</small></span></p></div></section>
       <footer><a className="brand" href="#"><span className="brand-mark">C</span><span>Cerca<span className="dot">.tn</span></span></a><span>{isAr ? "Cerca — ما تبحث عنه، أقرب إليك." : "Cerca — Lo que buscas, más cerca."}</span><small>© 2027 Cerca.tn</small></footer>
     </main>
   );
