@@ -1,5 +1,6 @@
 import { getAuth } from "../../../../../lib/auth/server";
 import { getDatabase } from "../../../../../lib/db/server";
+import { validateListingDraft, type ListingDraftInput } from "../../../../../lib/marketplace/listing-draft.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ function json(status: number, payload: Record<string, unknown>) {
 type Context = { params: Promise<{ id: string }> };
 
 /**
- * Moves only the authenticated owner's validated private draft into the
+ * Moves only the authenticated owner's complete, valid private draft into the
  * moderation queue. This endpoint cannot publish a listing.
  */
 export async function POST(request: Request, context: Context) {
@@ -34,6 +35,44 @@ export async function POST(request: Request, context: Context) {
     if (!userId) return json(401, { error: "authentication_required" });
 
     const sql = getDatabase();
+    const [, existingRows] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${userId}, true)`,
+      txn`
+        SELECT
+          l.kind AS type,
+          l.category_slug AS category,
+          l.title,
+          l.description,
+          l.governorate_slug AS governorate,
+          l.city,
+          l.price_tnd::text AS price,
+          l.updated_at::text AS updated_at,
+          jd.contract_type AS "contractType",
+          jd.salary_min_tnd::text AS "salaryMin",
+          jd.salary_max_tnd::text AS "salaryMax",
+          COALESCE((
+            SELECT jsonb_object_agg(ca.attribute_key, lav.value)
+            FROM public.listing_attribute_values lav
+            JOIN public.category_attributes ca ON ca.id = lav.attribute_id
+            WHERE lav.listing_id = l.id
+          ), '{}'::jsonb) AS attributes
+        FROM public.listings l
+        LEFT JOIN public.job_details jd ON jd.listing_id = l.id
+        WHERE l.id = ${id}
+          AND l.owner_id = ${userId}
+          AND l.status = 'draft'
+        LIMIT 1
+      `
+    ]);
+
+    const draft = existingRows[0];
+    if (!draft) return json(409, { error: "draft_not_found_or_not_submittable" });
+
+    const validation = validateListingDraft(draft as ListingDraftInput);
+    if (!validation.valid) {
+      return json(422, { error: "listing_needs_changes", fields: validation.errors });
+    }
+
     const [, rows] = await sql.transaction((txn) => [
       txn`SELECT set_config('app.current_user_id', ${userId}, true)`,
       txn`
@@ -43,12 +82,13 @@ export async function POST(request: Request, context: Context) {
         WHERE id = ${id}
           AND owner_id = ${userId}
           AND status = 'draft'
+          AND updated_at = ${draft.updated_at}
         RETURNING id, status, updated_at
       `
     ]);
 
     if (!rows.length) {
-      return json(409, { error: "draft_not_found_or_not_submittable" });
+      return json(409, { error: "draft_changed_retry" });
     }
 
     return json(200, {
