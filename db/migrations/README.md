@@ -34,3 +34,11 @@ Public listing publication is intentionally not implemented. New submissions are
 ## Rollback
 
 Do not drop tables or policies casually. Any rollback must be a separately reviewed migration that preserves user data.
+
+## Migration 0007 — owner review submission
+
+`0007_allow_owner_listing_submission.sql` adds one narrowly scoped RLS policy: the authenticated owner may change their own listing from `draft` to `pending_review`. It does not grant owners the ability to publish, reject, archive or modify a listing after submission.
+
+The matching `POST /api/listings/:id/submit` endpoint derives the owner ID from the verified Neon Auth session and changes only the status field. It cannot accept a caller-supplied owner or target status.
+
+**Production activation status:** migration 0007 is committed but has not been applied to the Neon production branch. The endpoint must not be presented as active until the migration is applied and the owner submission flow is verified against the live database. Migrations 0001–0006 remain applied; do not rerun them.
