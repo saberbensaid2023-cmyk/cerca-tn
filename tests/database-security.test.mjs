@@ -93,3 +93,8 @@ test("draft PATCH merges omitted fields and rejects stale concurrent edits", () 
   assert.ok(draftItemRoute.includes('empty_patch'));
   assert.ok(draftItemRoute.includes('jsonb_object_agg(ca.attribute_key, lav.value)'));
 });
+
+test("draft PATCH accepts JSON content type without fragile escaped regex", () => {
+  assert.ok(draftItemRoute.includes('split(";")[0].trim().toLowerCase()'));
+  assert.ok(draftItemRoute.includes('contentType !== "application/json"'));
+});
