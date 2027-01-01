@@ -13,6 +13,39 @@ The data model must support individuals, shops, companies, service providers, an
 | `profiles` | Public profile metadata linked 1:1 to Supabase Auth | `id = auth.users.id`, display name, avatar path, preferred language, created timestamp. Phone/email are private and must not be exposed in public profile reads. |
 | `governorates` | Fixed Tunisia-wide location catalogue | Stable slug, Arabic/French names, sort order. Seed all 24 governorates; do not infer location from browser IP. |
 | `cities` | Cities/localities within a governorate | Stable slug, localized names, FK to governorate. Allow a listing to select a governorate even when its city is not in the catalogue yet. |
+
+### Initial governorate seed catalogue
+
+The first location seed must contain all 24 governorates, with stable slugs independent of translated labels:
+
+| Arabic | Français | Slug |
+|---|---|---|
+| تونس | Tunis | tunis |
+| أريانة | Ariana | ariana |
+| بن عروس | Ben Arous | ben-arous |
+| منوبة | Manouba | manouba |
+| نابل | Nabeul | nabeul |
+| زغوان | Zaghouan | zaghouan |
+| بنزرت | Bizerte | bizerte |
+| باجة | Béja | beja |
+| جندوبة | Jendouba | jendouba |
+| الكاف | Le Kef | kef |
+| سليانة | Siliana | siliana |
+| سوسة | Sousse | sousse |
+| المنستير | Monastir | monastir |
+| المهدية | Mahdia | mahdia |
+| صفاقس | Sfax | sfax |
+| القيروان | Kairouan | kairouan |
+| القصرين | Kasserine | kasserine |
+| سيدي بوزيد | Sidi Bouzid | sidi-bouzid |
+| قابس | Gabès | gabes |
+| مدنين | Médenine | medenine |
+| تطاوين | Tataouine | tataouine |
+| قفصة | Gafsa | gafsa |
+| توزر | Tozeur | tozeur |
+| قبلي | Kébili | kebili |
+
+This is a planned seed list, not yet inserted into a database.
 | `categories` | Hierarchical categories | Stable slug, Arabic/French labels, optional parent category, active flag, sort order. |
 | `listings` | Main marketplace object | Owner, category, listing type (product/service/job), title, description, price in TND when relevant, condition when relevant, governorate, optional city text, moderation status, timestamps and expiry. |
 | `listing_images` | Image metadata for a listing | Listing FK, owner, private Storage object path, order, dimensions and moderation state. Never store service-role credentials or trust a client-supplied public URL. |
