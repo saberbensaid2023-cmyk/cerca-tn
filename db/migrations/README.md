@@ -1,0 +1,22 @@
+# Database migrations
+
+Cerca uses plain PostgreSQL migrations in this directory.
+
+## Current migration
+
+- `0001_marketplace_core.sql` creates the first marketplace tables and seeds Tunisia's 24 governorates.
+- It enables Row Level Security (RLS) on every application table and intentionally creates **no permissive policies**. This means application reads/writes remain blocked until Managed Better Auth is integrated and the matching owner/moderator policies are added and tested.
+- It does not create users, credentials, Neon Auth, Object Storage, or Render environment variables.
+- It does not publish listings. New listings default to `draft`; the public state must only be assigned by a trusted moderation workflow.
+
+## Safe application procedure
+
+1. Confirm the target is the dedicated Cerca project `small-glitter-21449284`, primary branch `production`, Frankfurt, Neon Free. Never use AgroDías credentials or database.
+2. Review the SQL file before execution. Apply it once using the Neon SQL Editor while connected to the Cerca project and its intended database.
+3. Verify that the 12 tables exist, RLS is enabled on all of them, no unintended policies exist, and exactly 24 governorates are present.
+4. Do not connect the Next.js app yet. First implement and test the Better Auth session adapter and explicit RLS policies for anonymous, owner, moderator and administrator access.
+5. Keep the Render service unchanged until the backend adapter is ready and tested. Never commit connection strings or auth secrets.
+
+## Rollback
+
+This initial migration is additive. If it must be rolled back before any data is created, use a separately reviewed rollback script; do not casually drop tables from a live database.
