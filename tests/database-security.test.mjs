@@ -88,6 +88,7 @@ test("account UI exposes deletion only for the user private draft list", () => {
 test("draft PATCH merges omitted fields and rejects stale concurrent edits", () => {
   assert.ok(draftItemRoute.includes("const existing = existingRows[0]"));
   assert.ok(draftItemRoute.includes("...parsed.value"));
+  assert.ok(draftItemRoute.includes("l.updated_at::text AS updated_at"));
   assert.ok(draftItemRoute.includes("updated_at = ${expectedUpdatedAt}"));
   assert.ok(draftItemRoute.includes('draft_changed_retry'));
   assert.ok(draftItemRoute.includes('empty_patch'));
