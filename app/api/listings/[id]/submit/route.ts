@@ -44,7 +44,7 @@ export async function POST(request: Request, context: Context) {
           l.title,
           l.description,
           l.governorate_slug AS governorate,
-          l.city,
+          COALESCE(l.city, '') AS city,
           l.price_tnd::text AS price,
           l.updated_at::text AS updated_at,
           jd.contract_type AS "contractType",
