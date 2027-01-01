@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categories } from "../lib/marketplace/taxonomy/categories.mjs";
+import { categories, categoryAliases } from "../lib/marketplace/taxonomy/categories.mjs";
 import { categoryAttributeDefinitions } from "../lib/marketplace/taxonomy/attributes.mjs";
 import { validateTaxonomy } from "../lib/marketplace/taxonomy/validate.mjs";
 
 test("the complete Cerca taxonomy satisfies its structural and localization rules", () => {
-  const result = validateTaxonomy({ categories, categoryAttributeDefinitions });
+  const result = validateTaxonomy({ categories, categoryAttributeDefinitions, categoryAliases });
   assert.deepEqual(result, { valid: true, errors: [] });
 });
 
@@ -62,4 +62,16 @@ test("rejects non-boolean filterable and searchable metadata flags", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some((error) => error.includes("filterable")));
   assert.ok(result.errors.some((error) => error.includes("searchable")));
+});
+
+
+test("rejects aliases attached to unknown categories or containing empty values", () => {
+  const result = validateTaxonomy({
+    categories: [{ id: "cars", type: "product", ar: "سيارات", fr: "Voitures", subcategories: [] }],
+    categoryAliases: { missing: ["auto"], cars: ["", 42] },
+    categoryAttributeDefinitions: {}
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes("unknown category")));
+  assert.ok(result.errors.some((error) => error.includes("invalid alias")));
 });
