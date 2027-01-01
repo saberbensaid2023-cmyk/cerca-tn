@@ -6,7 +6,7 @@ const roleMigration = await readFile(new URL("../db/migrations/0006_create_app_r
 
 test("application database role cannot bypass RLS or inherit elevated role privileges", () => {
   assert.ok(roleMigration.includes("DO $$"));
-  assert.ok(roleMigration.includes(["END;", "$;"].join("\n")));
+  assert.ok(roleMigration.includes("END;" + String.fromCharCode(10) + "$$;"));
   assert.match(roleMigration, /CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS/);
   assert.match(roleMigration, /ALTER ROLE cerca_app WITH LOGIN NOINHERIT NOBYPASSRLS/);
   assert.match(roleMigration, /IF EXISTS \([\s\S]*pg_auth_members[\s\S]*RAISE EXCEPTION/);
