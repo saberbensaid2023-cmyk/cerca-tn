@@ -80,3 +80,13 @@ test("requires a contract type for job drafts", () => {
   const job = validateListingDraft({ ...validProductDraft, type: "job", category: "jobs" });
   assert.ok(job.errors.contractType);
 });
+
+test("finds a parent category from an Arabic subcategory", () => {
+  assert.ok(slugsFor("شاحنات").includes("سيارات"));
+  assert.ok(slugsFor("جرارات").includes("فلاحة ومعدات"));
+});
+
+test("finds a parent category from a French subcategory without accents", () => {
+  assert.ok(slugsFor("pieces detachees").includes("سيارات"));
+  assert.ok(slugsFor("locations de vacances").includes("عقارات"));
+});
