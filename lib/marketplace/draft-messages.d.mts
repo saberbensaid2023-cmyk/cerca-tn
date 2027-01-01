@@ -5,7 +5,8 @@ export type DraftStatusKey =
   | "saveUnavailable"
   | "removed"
   | "removeUnavailable"
-  | "validNotPublished";
+  | "validNotPublished"
+  | "serverUnavailable";
 
 type DraftErrorField =
   | "category"
