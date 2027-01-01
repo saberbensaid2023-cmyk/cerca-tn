@@ -160,6 +160,9 @@ export default function Home() {
           <div className="eyebrow"><span className="pulse" /> {isAr ? "السوق التونسي، أقرب إليك" : "Le marché tunisien, plus proche de vous"}</div>
           <h1>{isAr ? <>كل ما تبحث عنه،<br /><em>أقرب إليك.</em></> : <>Tout ce que vous cherchez,<br /><em>plus près de vous.</em></>}</h1>
           <p>{isAr ? "بيع، اشترِ، اعثر على خدمة أو فرصة عمل — في مكان واحد يجمع تونس." : "Achetez, vendez, trouvez un service ou un emploi — partout en Tunisie, au même endroit."}</p>
+          <div className="hero-auth-actions" aria-label={isAr ? "الحساب" : "Compte"}>
+            {session?.user ? <a className="hero-auth-primary" href="/account">{isAr ? "حسابي" : "Mon compte"}</a> : <><a className="hero-auth-primary" href="/auth/sign-up">{isAr ? "إنشاء حساب جديد" : "Créer un compte"}</a><a className="hero-auth-secondary" href="/auth/sign-in">{isAr ? "تسجيل الدخول" : "Se connecter"}</a></>}
+          </div>
           <div className="search-panel">
             <label className="search-field"><span>⌕</span><input aria-label={isAr ? "ابحث عن فئة" : "Rechercher une catégorie"} value={query} onChange={e => setQuery(e.target.value)} placeholder={isAr ? "ماذا تبحث عنه؟ سيارة، هاتف، عمل..." : "Que recherchez-vous ? Voiture, téléphone, emploi..."} /></label>
             <button className="search-btn" onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" })}>{isAr ? "استكشف" : "Explorer"}</button>
