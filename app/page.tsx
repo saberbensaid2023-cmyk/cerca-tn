@@ -6,7 +6,7 @@ import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 import { draftErrorMessages, draftStatusMessages, type DraftStatusKey } from "../lib/marketplace/draft-messages.mjs";
 
-const draftCategories = [{ value: "vehicles", ar: "سيارات", fr: "Véhicules", type: "product" }, { value: "real-estate", ar: "عقارات", fr: "Immobilier", type: "product" }, { value: "electronics", ar: "هواتف وإلكترونيات", fr: "Téléphones et high-tech", type: "product" }, { value: "home-furniture", ar: "منزل وأثاث", fr: "Maison et meubles", type: "product" }, { value: "services", ar: "خدمات وحرف", fr: "Services et artisanat", type: "service" }, { value: "jobs", ar: "وظائف", fr: "Emploi", type: "job" }, { value: "fashion", ar: "ملابس وإكسسوارات", fr: "Mode et accessoires", type: "product" }, { value: "agriculture", ar: "فلاحة ومعدات", fr: "Agriculture et matériel", type: "product" }];
+const draftCategories = categories.map(({ id, ar, fr, type }) => ({ value: id, ar, fr, type }));
 const browserDraftStorage = {
   getItem: (key: string) => window.localStorage.getItem(key),
   setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
