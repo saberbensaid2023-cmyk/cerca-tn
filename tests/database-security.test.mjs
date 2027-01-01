@@ -48,3 +48,17 @@ test("public search returns published listings only with bounded filters", () =>
   assert.ok(searchRoute.includes("ILIKE '%' ||"));
   assert.ok(!searchRoute.includes("owner_id"));
 });
+
+
+const draftItemRoute = await readFile(new URL("../app/api/listings/[id]/route.ts", import.meta.url), "utf8");
+
+test("draft item API permits only owner-scoped draft edits and deletion", () => {
+  assert.ok(draftItemRoute.includes("export async function PATCH"));
+  assert.ok(draftItemRoute.includes("export async function DELETE"));
+  assert.ok(draftItemRoute.includes("owner_id = ${user.id}"));
+  assert.ok(draftItemRoute.includes("status = 'draft'"));
+  assert.ok(draftItemRoute.includes("set_config('app.current_user_id'"));
+  assert.ok(draftItemRoute.includes("same_origin_request_required"));
+  assert.ok(!draftItemRoute.includes("pending_review"));
+  assert.ok(!draftItemRoute.includes("published"));
+});
