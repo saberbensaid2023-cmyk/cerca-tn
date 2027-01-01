@@ -214,7 +214,7 @@ test("includes important Tunisia marketplace categories and their local search a
   for (const id of ["pets", "sports-leisure", "baby-kids", "business-equipment"]) {
     assert.ok(byId.has(id), `Missing category: ${id}`);
   }
-  assert.ok(slugsFor("قطط").includes("حيوانات وأليف"));
+  assert.ok(slugsFor("قطط").includes("حيوانات أليفة"));
   assert.ok(slugsFor("velo").includes("رياضة وترفيه"));
   assert.ok(slugsFor("poussette").includes("أطفال ورضّع"));
   assert.ok(slugsFor("materiel professionnel").includes("معدات مهنية وتجارية"));
