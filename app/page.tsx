@@ -2,11 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { categories, searchCategories } from "../lib/marketplace/search.mjs";
+import { governorates, validateListingDraft, type ListingDraftInput } from "../lib/marketplace/listing-draft.mjs";
+
+const draftCategories = [{ value: "vehicles", ar: "سيارات", fr: "Véhicules", type: "product" }, { value: "real-estate", ar: "عقارات", fr: "Immobilier", type: "product" }, { value: "electronics", ar: "هواتف وإلكترونيات", fr: "Téléphones et high-tech", type: "product" }, { value: "home-furniture", ar: "منزل وأثاث", fr: "Maison et meubles", type: "product" }, { value: "services", ar: "خدمات وحرف", fr: "Services et artisanat", type: "service" }, { value: "jobs", ar: "وظائف", fr: "Emploi", type: "job" }, { value: "fashion", ar: "ملابس وإكسسوارات", fr: "Mode et accessoires", type: "product" }, { value: "agriculture", ar: "فلاحة ومعدات", fr: "Agriculture et matériel", type: "product" }];
+const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة","Ariana"],["ben-arous","بن عروس","Ben Arous"],["manouba","منوبة","La Manouba"],["nabeul","نابل","Nabeul"],["zaghouan","زغوان","Zaghouan"],["bizerte","بنزرت","Bizerte"],["beja","باجة","Béja"],["jendouba","جندوبة","Jendouba"],["kef","الكاف","Le Kef"],["siliana","سليانة","Siliana"],["sousse","سوسة","Sousse"],["monastir","المنستير","Monastir"],["mahdia","المهدية","Mahdia"],["sfax","صفاقس","Sfax"],["kairouan","القيروان","Kairouan"],["kasserine","القصرين","Kasserine"],["sidi-bouzid","سيدي بوزيد","Sidi Bouzid"],["gabes","قابس","Gabès"],["medenine","مدنين","Médenine"],["tataouine","تطاوين","Tataouine"],["gafsa","قفصة","Gafsa"],["tozeur","توزر","Tozeur"],["kebili","قبلي","Kébili"]] as const;
 
 export default function Home() {
   const [language, setLanguage] = useState<"ar" | "fr">("ar");
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [showDraft, setShowDraft] = useState(false);
+  const [draft, setDraft] = useState<ListingDraftInput>({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
+  const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
+  const [draftStatus, setDraftStatus] = useState("");
+  const updateDraft = (key: keyof ListingDraftInput, value: string) => setDraft(current => ({ ...current, [key]: value } as ListingDraftInput));
+  const availableDraftCategories = draftCategories.filter(option => option.type === draft.type);
   const isAr = language === "ar";
   useEffect(() => {
     document.documentElement.lang = language;
@@ -21,7 +31,7 @@ export default function Home() {
         <div className="actions">
           <button className="lang" onClick={() => setLanguage(isAr ? "fr" : "ar")}>{isAr ? "FR" : "عربي"}</button>
           <button className="login" onClick={() => alert(isAr ? "تسجيل الحساب سيُضاف في المرحلة التالية." : "La création de compte sera ajoutée à l’étape suivante.")}>{isAr ? "دخول" : "Connexion"}</button>
-          <button className="post" onClick={() => alert(isAr ? "نشر الإعلانات سيُفعّل بعد بناء الحسابات وقاعدة البيانات." : "La publication sera activée après la mise en place des comptes et de la base de données.")}>＋ {isAr ? "أضف إعلانك" : "Déposer une annonce"}</button>
+          <button className="post" onClick={() => { setShowDraft(value => !value); setDraftStatus(""); }}>{showDraft ? (isAr ? "إغلاق النموذج" : "Fermer") : "＋ " + (isAr ? "أضف إعلانك" : "Déposer une annonce")}</button>
         </div>
       </header>
 
@@ -41,6 +51,23 @@ export default function Home() {
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-card card-main"><span className="art-emoji">🛍️</span><b>{isAr ? "السوق في متناولك" : "Le marché à portée de main"}</b><small>{isAr ? "اكتشف فرصاً جديدة كل يوم" : "Découvrez de nouvelles opportunités"}</small></div><div className="art-card card-float"><span>📍</span><b>{isAr ? "من كل تونس" : "Partout en Tunisie"}</b></div><div className="art-card card-float-two"><span>✨</span><b>{isAr ? "بسهولة وثقة" : "Simplement et en confiance"}</b></div><div className="art-sun" /></div>
       </section>
+
+
+      {showDraft && <section className="draft-section section" id="create-draft">
+        <div className="section-head"><div><span className="kicker">{isAr ? "خطوة أولى" : "Première étape"}</span><h2>{isAr ? "أنشئ مسودة إعلانك" : "Préparez votre annonce"}</h2><p>{isAr ? "املأ المعلومات الأساسية. لن يُنشر الإعلان الآن." : "Renseignez les informations essentielles. L’annonce ne sera pas publiée."}</p></div></div>
+        <form className="draft-form" onSubmit={event => { event.preventDefault(); const result = validateListingDraft(draft); setDraftErrors(result.errors); setDraftStatus(result.valid ? (isAr ? "المسودة صالحة مبدئياً، لكنها لم تُحفظ أو تُنشر. ستتوفر هذه الخطوة بعد تشغيل الحسابات وقاعدة البيانات." : "Votre brouillon est valide, mais il n’a été ni enregistré ni publié. L’enregistrement sera disponible après l’activation des comptes et de la base de données.") : ""); }}>
+          <label>{isAr ? "نوع الإعلان" : "Type d’annonce"}<select value={draft.type} onChange={event => { const type = event.target.value as ListingDraftInput["type"]; updateDraft("type", type); updateDraft("category", type === "job" ? "jobs" : type === "service" ? "services" : "vehicles"); setDraftErrors({}); setDraftStatus(""); }}><option value="product">{isAr ? "بيع منتج" : "Vendre un produit"}</option><option value="service">{isAr ? "عرض خدمة" : "Proposer un service"}</option><option value="job">{isAr ? "عرض عمل" : "Offre d’emploi"}</option></select></label>
+          <label>{isAr ? "الفئة" : "Catégorie"}<select value={draft.category} onChange={event => updateDraft("category", event.target.value)}>{availableDraftCategories.map(option => <option key={option.value} value={option.value}>{isAr ? option.ar : option.fr}</option>)}</select>{draftErrors.category && <small className="field-error">{draftErrors.category}</small>}</label>
+          <label className="draft-wide">{isAr ? "عنوان الإعلان (5 إلى 80 حرفاً)" : "Titre (5 à 80 caractères)"}<input required minLength={5} maxLength={80} value={draft.title} onChange={event => updateDraft("title", event.target.value)} />{draftErrors.title && <small className="field-error">{draftErrors.title}</small>}</label>
+          <label className="draft-wide">{isAr ? "الوصف (20 إلى 5000 حرف)" : "Description (20 à 5000 caractères)"}<textarea required minLength={20} maxLength={5000} rows={4} value={draft.description} onChange={event => updateDraft("description", event.target.value)} />{draftErrors.description && <small className="field-error">{draftErrors.description}</small>}</label>
+          <label>{isAr ? "الولاية" : "Gouvernorat"}<select value={draft.governorate} onChange={event => updateDraft("governorate", event.target.value)}>{governorateNames.map(([value, ar, fr]) => <option key={value} value={value}>{isAr ? ar : fr}</option>)}</select>{draftErrors.governorate && <small className="field-error">{draftErrors.governorate}</small>}</label>
+          <label>{isAr ? "المدينة (اختياري)" : "Ville (facultatif)"}<input maxLength={80} value={draft.city || ""} onChange={event => updateDraft("city", event.target.value)} />{draftErrors.city && <small className="field-error">{draftErrors.city}</small>}</label>
+          {draft.type === "product" && <label>{isAr ? "السعر بالدينار التونسي (اختياري)" : "Prix en TND (facultatif)"}<input inputMode="decimal" value={draft.price ?? ""} onChange={event => updateDraft("price", event.target.value)} placeholder="0,00" />{draftErrors.price && <small className="field-error">{draftErrors.price}</small>}</label>}
+          {draft.type === "job" && <><label>{isAr ? "نوع العقد" : "Type de contrat"}<select value={draft.contractType || ""} onChange={event => updateDraft("contractType", event.target.value)}><option value="">{isAr ? "اختر نوع العقد" : "Choisir le contrat"}</option><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="Saisonnier">{isAr ? "موسمي" : "Saisonnier"}</option><option value="Stage">{isAr ? "تدريب" : "Stage"}</option><option value="Autre">{isAr ? "آخر" : "Autre"}</option></select>{draftErrors.contractType && <small className="field-error">{draftErrors.contractType}</small>}</label><label>{isAr ? "الراتب الأدنى (TND)" : "Salaire minimum (TND)"}<input inputMode="decimal" value={draft.salaryMin ?? ""} onChange={event => updateDraft("salaryMin", event.target.value)} />{draftErrors.salaryMin && <small className="field-error">{draftErrors.salaryMin}</small>}</label><label>{isAr ? "الراتب الأقصى (TND)" : "Salaire maximum (TND)"}<input inputMode="decimal" value={draft.salaryMax ?? ""} onChange={event => updateDraft("salaryMax", event.target.value)} />{draftErrors.salaryMax && <small className="field-error">{draftErrors.salaryMax}</small>}</label></>}
+          <div className="draft-actions draft-wide"><button className="search-btn" type="submit">{isAr ? "تحقق من المسودة" : "Vérifier le brouillon"}</button><span>{isAr ? "لا يتم إرسال أي بيانات إلى خادم." : "Aucune donnée n’est envoyée à un serveur."}</span></div>
+          {draftStatus && <p className="draft-success draft-wide" role="status">{draftStatus}</p>}
+        </form>
+      </section>}
 
       <section className="stats"><div><b>8</b><span>{isAr ? "فئات أساسية" : "Catégories principales"}</span></div><div><b>24</b><span>{isAr ? "ولاية تونسية" : "Gouvernorats tunisiens"}</span></div><div><b>2</b><span>{isAr ? "لغتان للواجهة" : "Langues d’interface"}</span></div></section>
 
