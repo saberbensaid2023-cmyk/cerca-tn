@@ -20,3 +20,6 @@ jobs:
         run: npm install
       - name: Build application
         run: npm run build
+      - name: Audit dependency vulnerabilities
+        run: npm audit --json
+        continue-on-error: true
