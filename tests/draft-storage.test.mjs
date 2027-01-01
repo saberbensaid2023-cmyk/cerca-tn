@@ -54,6 +54,10 @@ test("reports malformed JSON and unavailable storage without throwing", () => {
   assert.equal(loadListingDraft(blocked).status, "unavailable");
   assert.equal(saveListingDraft(blocked, validDraft).reason, "unavailable");
   assert.equal(removeListingDraft(blocked).removed, false);
+  const inaccessible = Object.defineProperty({}, "getItem", {
+    get() { throw new Error("storage accessor blocked"); }
+  });
+  assert.equal(loadListingDraft(inaccessible).status, "unavailable");
 });
 
 test("does not save invalid drafts and removes a saved draft", () => {
