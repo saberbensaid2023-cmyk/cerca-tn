@@ -108,7 +108,7 @@ test("listing persistence drops blank optional attributes but preserves false va
 });
 
 test("partial draft PATCH merges supplied attributes with existing attributes", () => {
-  assert.ok(draftItemRoute.includes("{ ...(existing.attributes ?? {}), ...patchAttributes }"));
+  assert.ok(draftItemRoute.includes("{ ...baseAttributes, ...patchAttributes }"));
   assert.ok(draftItemRoute.includes("attributes: mergedAttributes"));
 });
 
