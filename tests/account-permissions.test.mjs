@@ -17,7 +17,7 @@ test("marketplace account type is separate from trusted access role", () => {
   assert.equal(validateAccountProfile({ accountType: "professional", businessDisplayName: "Shop One" }).valid, true);
   assert.equal(validateAccountProfile({ accountType: "professional" }).errors.businessDisplayName, "professional_name_required");
   assert.equal(validateAccountProfile({ accountType: "individual", businessDisplayName: "Fake Shop" }).valid, false);
-  assert.equal(validateAccountProfile({ accountType: "individual", accessRole: "admin" }).valid, true);
+  assert.equal(validateAccountProfile({ accountType: "individual", accessRole: "admin" }).errors.accessRole, "access_role_server_managed");
   assert.equal(hasCapability({ id: "u", accessRole: "professional" }, "account:manage_roles"), false);
 });
 
