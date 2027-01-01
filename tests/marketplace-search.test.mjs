@@ -5,7 +5,7 @@ import { categories, normalizeSearchText, searchCategories } from "../lib/market
 const slugsFor = (query) => searchCategories(categories, query).map((category) => category.ar);
 
 test("returns every category for an empty query", () => {
-  assert.equal(searchCategories(categories, " ").length, 8);
+  assert.equal(searchCategories(categories, " ").length, categories.length);
 });
 
 test("matches French accents without requiring accents", () => {
@@ -131,4 +131,17 @@ test("validates decimal-comma salary ranges and amount limits", () => {
   assert.equal(validateListingDraft({ ...validJob, salaryMin: "1200,40", salaryMax: "1200,50" }).valid, true);
   assert.ok(validateListingDraft({ ...validProductDraft, price: "100000000.01" }).errors.price);
   assert.ok(validateListingDraft({ ...validProductDraft, price: 100000001 }).errors.price);
+});
+
+
+test("uses one extensible category registry for discovery and listing types", () => {
+  const ids = categories.map(({ id }) => id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const category of categories) {
+    assert.ok(["product", "service", "job"].includes(category.type));
+    assert.ok(category.id.length > 0);
+    assert.ok(category.ar.length > 0 && category.fr.length > 0);
+  }
+  assert.equal(categories.find(({ id }) => id === "services").type, "service");
+  assert.equal(categories.find(({ id }) => id === "jobs").type, "job");
 });
