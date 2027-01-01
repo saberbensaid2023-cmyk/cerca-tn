@@ -18,6 +18,14 @@ function json(status: number, payload: Record<string, unknown>) {
   });
 }
 
+function cleanAttributes(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([, fieldValue]) => fieldValue !== "" && fieldValue !== null && fieldValue !== undefined)
+  );
+}
+
 function amount(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   return String(value).trim().replace(",", ".");
@@ -81,7 +89,8 @@ export async function POST(request: Request) {
     return json(400, { error: "unknown_fields", fields: unknownFields.slice(0, 20) });
   }
 
-  const validation = validateListingDraft(parsed.value);
+  const input = { ...parsed.value, attributes: cleanAttributes(parsed.value.attributes) };
+  const validation = validateListingDraft(input);
   if (!validation.valid) {
     return json(422, { error: "validation_failed", fields: validation.errors });
   }
@@ -90,7 +99,6 @@ export async function POST(request: Request) {
     const user = await currentUser();
     if (!user) return json(401, { error: "authentication_required" });
 
-    const input = parsed.value;
     const type = input.type as "product" | "service" | "job";
     const category = String(input.category);
     const listingId = crypto.randomUUID();
