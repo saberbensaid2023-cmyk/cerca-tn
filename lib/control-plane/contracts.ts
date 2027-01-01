@@ -19,7 +19,9 @@ export type SiteCapability =
   | "users.write"
   | "settings.read"
   | "settings.write"
-  | "analytics.read";
+  | "analytics.read"
+  | "advertising.read"
+  | "advertising.write";
 
 export interface ManagedSite {
   id: SiteId;
