@@ -19,7 +19,7 @@ export default function SignInPage() {
     try {
       const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) throw result.error;
-      window.location.assign("/");
+      window.location.assign("/account");
     } catch {
       setError(ar ? "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور وحاول مجدداً." : "Connexion impossible. Vérifiez votre e-mail et votre mot de passe.");
     } finally {
