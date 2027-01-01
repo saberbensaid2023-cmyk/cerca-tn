@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile(new URL("../db/migrations/0004_force_owner_scoped_rls.sql", import.meta.url), "utf8");
 const attributes = await readFile(new URL("../db/migrations/0005_seed_category_attributes.sql", import.meta.url), "utf8");
 const route = await readFile(new URL("../app/api/listings/route.ts", import.meta.url), "utf8");
+const searchRoute = await readFile(new URL("../app/api/search/route.ts", import.meta.url), "utf8");
 
 test("owner-scoped RLS is forced for the application tables", () => {
   assert.ok(migration.includes("ALTER TABLE public.%I FORCE ROW LEVEL SECURITY"));
@@ -37,4 +38,13 @@ test("category attribute migration seeds twenty validated form fields idempotent
   assert.ok(attributes.includes("ON CONFLICT (category_slug, attribute_key) DO UPDATE"));
   const rows = attributes.split("\n").filter(line => line.startsWith("  (" + "'")).length;
   assert.equal(rows, 20);
+});
+
+test("public search returns published listings only with bounded filters", () => {
+  assert.ok(searchRoute.includes("l.status = 'published'"));
+  assert.ok(searchRoute.includes("Math.min(Math.max(requestedLimit, 1), 40)"));
+  assert.ok(searchRoute.includes("JOIN public.categories"));
+  assert.ok(searchRoute.includes("JOIN public.governorates"));
+  assert.ok(searchRoute.includes("ILIKE '%' ||"));
+  assert.ok(!searchRoute.includes("owner_id"));
 });
