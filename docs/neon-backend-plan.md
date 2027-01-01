@@ -63,8 +63,9 @@ Use standard PostgreSQL types, SQL migrations and `pg_dump`-compatible schema/da
 - Primary branch: `production` (`br-fragrant-mud-bg8qkmx4`).
 - Region: AWS Europe Central 1 (Frankfurt).
 - Compute: Free plan, 0.25–2 CU autoscaling.
-- Database schema/migrations: not yet applied.
-- Better Auth: not yet enabled or integrated.
+- Database migration `0001_marketplace_core.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported 19 successful statements, including 24 governorates and COMMIT.
+- Database migration `0002_seed_marketplace_categories.sql`: prepared in GitHub, not yet applied; it seeds the 12 current top-level marketplace categories.
+- Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains; application-side Better Auth integration is not implemented.
 - Object Storage: not provisioned.
 - Listing persistence: not implemented; the current validation endpoint explicitly returns `validated_not_saved`.
 - Render deployment: live at https://cerca-tn.onrender.com on the Free plan; no database credentials are configured in Render.
