@@ -17,8 +17,7 @@ export default function SignInPage() {
     setBusy(true);
     setError("");
     try {
-      const result = await authClient.signIn.email({ email: email.trim(), password });
-      if (result.error) throw new Error(result.error.message || "Sign-in failed");
+      await authClient.signIn.email({ email: email.trim(), password });
       window.location.assign("/");
     } catch {
       setError(ar ? "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور وحاول مجدداً." : "Connexion impossible. Vérifiez votre e-mail et votre mot de passe.");
