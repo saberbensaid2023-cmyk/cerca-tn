@@ -2,11 +2,39 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { categories, searchCategories } from "../lib/marketplace/search.mjs";
+import { categoryAttributeDefinitions } from "../lib/marketplace/taxonomy.mjs";
 import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace/listing-draft.mjs";
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 import { draftErrorMessages, draftStatusMessages, type DraftStatusKey } from "../lib/marketplace/draft-messages.mjs";
 
 const draftCategories = categories.map(({ id, ar, fr, type }) => ({ value: id, ar, fr, type }));
+const attributeOptionLabels: Record<string, Record<string, { ar: string; fr: string }>> = {
+  fuel: {
+    petrol: { ar: "بنزين", fr: "Essence" },
+    diesel: { ar: "ديزل", fr: "Diesel" },
+    hybrid: { ar: "هجين", fr: "Hybride" },
+    electric: { ar: "كهربائي", fr: "Électrique" },
+    lpg: { ar: "غاز", fr: "GPL" }
+  },
+  transaction: {
+    sale: { ar: "بيع", fr: "Vente" },
+    rent: { ar: "كراء", fr: "Location" },
+    holiday_rent: { ar: "كراء للعطلات", fr: "Location de vacances" }
+  },
+  condition: {
+    new: { ar: "جديد", fr: "Neuf" },
+    used: { ar: "مستعمل", fr: "Occasion" },
+    refurbished: { ar: "مجدّد", fr: "Reconditionné" }
+  },
+  work_schedule: {
+    full_time: { ar: "دوام كامل", fr: "Temps plein" },
+    part_time: { ar: "دوام جزئي", fr: "Temps partiel" },
+    temporary: { ar: "مؤقت", fr: "Temporaire" },
+    seasonal: { ar: "موسمي", fr: "Saisonnier" }
+  }
+};
+const attributeOptionLabel = (key: string, value: string, language: "ar" | "fr") =>
+  attributeOptionLabels[key]?.[value]?.[language] ?? value;
 const browserDraftStorage = {
   getItem: (key: string) => window.localStorage.getItem(key),
   setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
@@ -94,8 +122,17 @@ export default function Home() {
       {showDraft && <section className="draft-section section" id="create-draft">
         <div className="section-head"><div><span className="kicker">{isAr ? "خطوة أولى" : "Première étape"}</span><h2>{isAr ? "أنشئ مسودة إعلانك" : "Préparez votre annonce"}</h2><p>{isAr ? "املأ المعلومات الأساسية. لن يُنشر الإعلان الآن." : "Renseignez les informations essentielles. L’annonce ne sera pas publiée."}</p></div></div>
         <form className="draft-form" onSubmit={event => { event.preventDefault(); const result = validateListingDraft(draft); setDraftErrors(result.errors); setDraftStatus(result.valid ? "validNotPublished" : ""); }}>
-          <label>{isAr ? "نوع الإعلان" : "Type d’annonce"}<select value={draft.type} onChange={event => { const type = event.target.value as ListingDraftInput["type"]; updateDraft("type", type); updateDraft("category", type === "job" ? "jobs" : type === "service" ? "services" : "vehicles"); setDraftErrors({}); setDraftStatus(""); }}><option value="product">{isAr ? "بيع منتج" : "Vendre un produit"}</option><option value="service">{isAr ? "عرض خدمة" : "Proposer un service"}</option><option value="job">{isAr ? "عرض عمل" : "Offre d’emploi"}</option></select></label>
-          <label>{isAr ? "الفئة" : "Catégorie"}<select value={draft.category} onChange={event => updateDraft("category", event.target.value)}>{availableDraftCategories.map(option => <option key={option.value} value={option.value}>{isAr ? option.ar : option.fr}</option>)}</select>{draftErrors.category && <small className="field-error">{draftErrorMessages[language].category}</small>}</label>
+          <label>{isAr ? "نوع الإعلان" : "Type d’annonce"}<select value={draft.type} onChange={event => { const type = event.target.value as ListingDraftInput["type"]; updateDraft("type", type); updateDraft("category", type === "job" ? "jobs" : type === "service" ? "services" : "vehicles"); setDraft(current => ({ ...current, attributes: {} })); setDraftErrors({}); setDraftStatus(""); }}><option value="product">{isAr ? "بيع منتج" : "Vendre un produit"}</option><option value="service">{isAr ? "عرض خدمة" : "Proposer un service"}</option><option value="job">{isAr ? "عرض عمل" : "Offre d’emploi"}</option></select></label>
+          <label>{isAr ? "الفئة" : "Catégorie"}<select value={draft.category} onChange={event => { setDraft(current => ({ ...current, category: event.target.value, attributes: {} })); setDraftErrors({}); setDraftStatus(""); }}>{availableDraftCategories.map(option => <option key={option.value} value={option.value}>{isAr ? option.ar : option.fr}</option>)}</select>{draftErrors.category && <small className="field-error">{draftErrorMessages[language].category}</small>}</label>
+          {(categoryAttributeDefinitions[draft.category] || []).map(field => {
+            const fieldLabel = isAr ? field.ar : field.fr;
+            const fieldError = draftErrors[`attributes.${field.key}`];
+            const currentValue = draft.attributes?.[field.key];
+            if (field.type === "boolean") {
+              return <label className="attribute-boolean" key={field.key}><input type="checkbox" checked={currentValue === true} onChange={event => setDraft(current => ({ ...current, attributes: { ...current.attributes, [field.key]: event.target.checked } }))} />{fieldLabel}{fieldError && <small className="field-error">{fieldError}</small>}</label>;
+            }
+            return <label key={field.key}>{fieldLabel}{field.type === "select" ? <select value={currentValue == null ? "" : String(currentValue)} onChange={event => setDraft(current => ({ ...current, attributes: { ...current.attributes, [field.key]: event.target.value } }))}><option value="">{isAr ? "اختر (اختياري)" : "Choisir (facultatif)"}</option>{(field.options || []).map(option => <option key={option} value={option}>{attributeOptionLabel(field.key, option, language)}</option>)}</select> : <input type={field.type === "number" ? "number" : "text"} min={field.type === "number" ? field.min : undefined} max={field.type === "number" ? field.max : undefined} step={field.type === "number" ? "any" : undefined} value={currentValue == null ? "" : String(currentValue)} onChange={event => setDraft(current => ({ ...current, attributes: { ...current.attributes, [field.key]: event.target.value } }))} />}{fieldError && <small className="field-error">{fieldError}</small>}</label>;
+          })}
           <label className="draft-wide">{isAr ? "عنوان الإعلان (5 إلى 80 حرفاً)" : "Titre (5 à 80 caractères)"}<input required minLength={5} maxLength={80} value={draft.title} onChange={event => updateDraft("title", event.target.value)} />{draftErrors.title && <small className="field-error">{draftErrorMessages[language].title}</small>}</label>
           <label className="draft-wide">{isAr ? "الوصف (20 إلى 5000 حرف)" : "Description (20 à 5000 caractères)"}<textarea required minLength={20} maxLength={5000} rows={4} value={draft.description} onChange={event => updateDraft("description", event.target.value)} />{draftErrors.description && <small className="field-error">{draftErrorMessages[language].description}</small>}</label>
           <label>{isAr ? "الولاية" : "Gouvernorat"}<select value={draft.governorate} onChange={event => updateDraft("governorate", event.target.value)}>{governorateNames.map(([value, ar, fr]) => <option key={value} value={value}>{isAr ? ar : fr}</option>)}</select>{draftErrors.governorate && <small className="field-error">{draftErrorMessages[language].governorate}</small>}</label>
