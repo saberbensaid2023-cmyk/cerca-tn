@@ -46,6 +46,11 @@ The first location seed must contain all 24 governorates, with stable slugs inde
 | قبلي | Kébili | kebili |
 
 This is a planned seed list, not yet inserted into a database.
+
+### Core marketplace tables
+
+| Entity | Purpose | Important fields and rules |
+|---|---|---|
 | `categories` | Hierarchical categories | Stable slug, Arabic/French labels, optional parent category, active flag, sort order. |
 | `listings` | Main marketplace object | Owner, category, listing type (product/service/job), title, description, price in TND when relevant, condition when relevant, governorate, optional city text, moderation status, timestamps and expiry. |
 | `listing_images` | Image metadata for a listing | Listing FK, owner, private Storage object path, order, dimensions and moderation state. Never store service-role credentials or trust a client-supplied public URL. |
