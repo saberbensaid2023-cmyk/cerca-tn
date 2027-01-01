@@ -1,0 +1,146 @@
+import { getAuth } from "../../../../lib/auth/server";
+import { getDatabase } from "../../../../lib/db/server";
+import { validateListingDraft } from "../../../../lib/marketplace/listing-draft.mjs";
+import { readBoundedJsonObject } from "../../../../lib/security/bounded-json.mjs";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const allowedFields = new Set([
+  "type", "category", "title", "description", "governorate",
+  "city", "price", "contractType", "salaryMin", "salaryMax", "attributes"
+]);
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function json(status: number, payload: Record<string, unknown>) {
+  return Response.json(payload, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
+
+function amount(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  return String(value).trim().replace(",", ".");
+}
+
+async function currentUser() {
+  const result = await getAuth().getSession();
+  const user = result.data?.user;
+  return user?.id ? { id: user.id } : null;
+}
+
+function backendError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("not configured")) {
+    return json(503, { error: "marketplace_backend_not_configured" });
+  }
+  return json(503, { error: "marketplace_backend_unavailable" });
+}
+
+type Context = { params: Promise<{ id: string }> };
+
+export async function PATCH(request: Request, context: Context) {
+  if (!sameOrigin(request)) return json(403, { error: "same_origin_request_required" });
+  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") || "")) {
+    return json(415, { error: "content_type_must_be_json" });
+  }
+
+  const { id } = await context.params;
+  if (!uuidPattern.test(id)) return json(400, { error: "invalid_listing_id" });
+
+  const parsed = await readBoundedJsonObject(request);
+  if ("status" in parsed) return json(parsed.status, { error: parsed.reason });
+  const unknownFields = Object.keys(parsed.value).filter(key => !allowedFields.has(key));
+  if (unknownFields.length) return json(400, { error: "unknown_fields", fields: unknownFields.slice(0, 20) });
+
+  const validation = validateListingDraft(parsed.value);
+  if (!validation.valid) return json(422, { error: "validation_failed", fields: validation.errors });
+
+  try {
+    const user = await currentUser();
+    if (!user) return json(401, { error: "authentication_required" });
+    const input = parsed.value;
+    const type = input.type as "product" | "service" | "job";
+    const category = String(input.category);
+    const sql = getDatabase();
+
+    const [, updated] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`
+        UPDATE public.listings
+        SET kind = ${type},
+            category_slug = ${category},
+            title = ${String(input.title).trim()},
+            description = ${String(input.description).trim()},
+            price_tnd = ${amount(input.price)},
+            governorate_slug = ${String(input.governorate)},
+            city = NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
+            updated_at = now()
+        WHERE id = ${id}
+          AND owner_id = ${user.id}
+          AND status = 'draft'
+          AND EXISTS (
+            SELECT 1 FROM public.categories c
+            WHERE c.slug = ${category} AND c.kind = ${type} AND c.is_active = true
+          )
+        RETURNING id
+      `
+    ]);
+
+    if (!updated.length) {
+      return json(404, { error: "draft_not_found_or_not_editable" });
+    }
+
+    await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`DELETE FROM public.job_details WHERE listing_id = ${id}`,
+      txn`DELETE FROM public.listing_attribute_values WHERE listing_id = ${id}`,
+      ...(type === "job" ? [txn`
+        INSERT INTO public.job_details (listing_id, contract_type, salary_min_tnd, salary_max_tnd)
+        VALUES (${id}, ${String(input.contractType || "").trim()},
+                ${amount(input.salaryMin)}, ${amount(input.salaryMax)})
+      `] : []),
+      ...(input.attributes && Object.keys(input.attributes as object).length ? [txn`
+        INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
+        SELECT ${id}, definitions.id, supplied.value
+        FROM jsonb_each(${JSON.stringify(input.attributes)}::jsonb) AS supplied(attribute_key, value)
+        JOIN public.category_attributes definitions
+          ON definitions.category_slug = ${category}
+         AND definitions.attribute_key = supplied.attribute_key
+      `] : [])
+    ]);
+
+    return json(200, { ok: true, listing: { id, status: "draft" } });
+  } catch (error) {
+    return backendError(error);
+  }
+}
+
+export async function DELETE(request: Request, context: Context) {
+  if (!sameOrigin(request)) return json(403, { error: "same_origin_request_required" });
+  const { id } = await context.params;
+  if (!uuidPattern.test(id)) return json(400, { error: "invalid_listing_id" });
+
+  try {
+    const user = await currentUser();
+    if (!user) return json(401, { error: "authentication_required" });
+    const sql = getDatabase();
+    const [, deleted] = await sql.transaction((txn) => [
+      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
+      txn`
+        DELETE FROM public.listings
+        WHERE id = ${id}
+          AND owner_id = ${user.id}
+          AND status = 'draft'
+        RETURNING id
+      `
+    ]);
+    if (!deleted.length) return json(404, { error: "draft_not_found_or_not_deletable" });
+    return json(200, { ok: true, deleted: true });
+  } catch (error) {
+    return backendError(error);
+  }
+}
