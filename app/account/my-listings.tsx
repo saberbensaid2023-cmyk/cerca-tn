@@ -23,10 +23,9 @@ export default function MyListings() {
   const [items, setItems] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [deletingId, setDeletingId] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/listings", { cache: "no-store" })
+  const loadListings = () => fetch("/api/listings", { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error === "marketplace_backend_not_configured" ? "قاعدة البيانات لم تُربط بالموقع بعد." : data.error === "authentication_required" ? "سجّل الدخول لعرض إعلاناتك." : data.error || "تعذر تحميل الإعلانات.");
@@ -38,11 +37,25 @@ export default function MyListings() {
       .catch(error => {
         if (active) setMessage(error instanceof Error ? error.message : "تعذر تحميل الإعلانات.");
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
+      .finally(() => setLoading(false));
+
+  useEffect(() => { loadListings(); }, []);
+
+  const deleteDraft = async (id: string) => {
+    if (!window.confirm("هل تريد حذف هذه المسودة نهائياً؟")) return;
+    setDeletingId(id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/listings/${id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر حذف المسودة.");
+      setItems(current => current.filter(item => item.id !== id));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر حذف المسودة.");
+    } finally {
+      setDeletingId("");
+    }
+  };
 
   return (
     <section className="account-listings">
@@ -57,6 +70,7 @@ export default function MyListings() {
               <strong>{item.title}</strong>
               <span>{typeLabels[item.kind]} · {item.governorate_slug}{item.city ? ` · ${item.city}` : ""}</span>
               <small>مسودة خاصة — غير منشورة</small>
+              <button type="button" className="delete-draft" onClick={() => deleteDraft(item.id)} disabled={deletingId === item.id}>{deletingId === item.id ? "جارٍ الحذف..." : "حذف المسودة"}</button>
             </li>
           ))}
         </ul>
