@@ -181,3 +181,21 @@ test("validates every registered category using its declared listing type", () =
     );
   }
 });
+
+
+test("normalizes common Arabic alef and ya variants", () => {
+  assert.equal(normalizeSearchText("إلكترونيّات وآلات"), "الكترونيات والات");
+});
+
+test("finds categories when a search word has one simple typo", () => {
+  assert.ok(slugsFor("telphone").includes("هواتف وإلكترونيات"));
+  assert.ok(slugsFor("tractuer").includes("فلاحة ومعدات"));
+});
+
+test("matches Arabic searches with common alef spelling variants", () => {
+  assert.ok(slugsFor("الات فلاحية").includes("فلاحة ومعدات"));
+});
+
+test("does not use fuzzy matching for very short words", () => {
+  assert.deepEqual(slugsFor("xyz"), []);
+});
