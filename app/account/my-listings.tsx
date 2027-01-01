@@ -29,7 +29,7 @@ export default function MyListings() {
     fetch("/api/listings", { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "تعذر تحميل الإعلانات.");
+        if (!response.ok) throw new Error(data.error === "marketplace_backend_not_configured" ? "قاعدة البيانات لم تُربط بالموقع بعد." : data.error === "authentication_required" ? "سجّل الدخول لعرض إعلاناتك." : data.error || "تعذر تحميل الإعلانات.");
         return data as { listings: Listing[] };
       })
       .then(data => {
