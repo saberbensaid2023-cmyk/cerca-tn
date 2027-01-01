@@ -70,47 +70,56 @@ export async function PATCH(request: Request, context: Context) {
     const [, updated] = await sql.transaction((txn) => [
       txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
       txn`
-        UPDATE public.listings
-        SET kind = ${type},
-            category_slug = ${category},
-            title = ${String(input.title).trim()},
-            description = ${String(input.description).trim()},
-            price_tnd = ${amount(input.price)},
-            governorate_slug = ${String(input.governorate)},
-            city = NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
-            updated_at = now()
-        WHERE id = ${id}
-          AND owner_id = ${user.id}
-          AND status = 'draft'
-          AND EXISTS (
-            SELECT 1 FROM public.categories c
-            WHERE c.slug = ${category} AND c.kind = ${type} AND c.is_active = true
-          )
-        RETURNING id
+        WITH updated AS (
+          UPDATE public.listings
+          SET kind = ${type},
+              category_slug = ${category},
+              title = ${String(input.title).trim()},
+              description = ${String(input.description).trim()},
+              price_tnd = ${amount(input.price)},
+              governorate_slug = ${String(input.governorate)},
+              city = NULLIF(${typeof input.city === "string" ? input.city.trim() : ""}, ''),
+              updated_at = now()
+          WHERE id = ${id}
+            AND owner_id = ${user.id}
+            AND status = 'draft'
+            AND EXISTS (
+              SELECT 1 FROM public.categories c
+              WHERE c.slug = ${category} AND c.kind = ${type} AND c.is_active = true
+            )
+          RETURNING id
+        ),
+        job_delete AS (
+          DELETE FROM public.job_details
+          WHERE listing_id IN (SELECT id FROM updated)
+          RETURNING listing_id
+        ),
+        attribute_delete AS (
+          DELETE FROM public.listing_attribute_values
+          WHERE listing_id IN (SELECT id FROM updated)
+          RETURNING listing_id
+        ),
+        job_insert AS (
+          INSERT INTO public.job_details (listing_id, contract_type, salary_min_tnd, salary_max_tnd)
+          SELECT id, ${String(input.contractType || "").trim()},
+                 ${amount(input.salaryMin)}, ${amount(input.salaryMax)}
+          FROM updated
+          WHERE ${type} = 'job'
+          RETURNING listing_id
+        ),
+        attribute_insert AS (
+          INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
+          SELECT updated.id, definitions.id, supplied.value
+          FROM updated
+          CROSS JOIN LATERAL jsonb_each(${JSON.stringify(input.attributes || {})}::jsonb)
+            AS supplied(attribute_key, value)
+          JOIN public.category_attributes definitions
+            ON definitions.category_slug = ${category}
+           AND definitions.attribute_key = supplied.attribute_key
+          RETURNING listing_id
+        )
+        SELECT id FROM updated
       `
-    ]);
-
-    if (!updated.length) {
-      return json(404, { error: "draft_not_found_or_not_editable" });
-    }
-
-    await sql.transaction((txn) => [
-      txn`SELECT set_config('app.current_user_id', ${user.id}, true)`,
-      txn`DELETE FROM public.job_details WHERE listing_id = ${id}`,
-      txn`DELETE FROM public.listing_attribute_values WHERE listing_id = ${id}`,
-      ...(type === "job" ? [txn`
-        INSERT INTO public.job_details (listing_id, contract_type, salary_min_tnd, salary_max_tnd)
-        VALUES (${id}, ${String(input.contractType || "").trim()},
-                ${amount(input.salaryMin)}, ${amount(input.salaryMax)})
-      `] : []),
-      ...(input.attributes && Object.keys(input.attributes as object).length ? [txn`
-        INSERT INTO public.listing_attribute_values (listing_id, attribute_id, value)
-        SELECT ${id}, definitions.id, supplied.value
-        FROM jsonb_each(${JSON.stringify(input.attributes)}::jsonb) AS supplied(attribute_key, value)
-        JOIN public.category_attributes definitions
-          ON definitions.category_slug = ${category}
-         AND definitions.attribute_key = supplied.attribute_key
-      `] : [])
     ]);
 
     return json(200, { ok: true, listing: { id, status: "draft" } });
