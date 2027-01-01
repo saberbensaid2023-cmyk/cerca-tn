@@ -33,11 +33,11 @@ References:
 ## Application architecture
 
 - Next.js 16 App Router remains the web application.
-- PostgreSQL access is isolated behind `lib/db` repository modules. No UI component imports a Neon driver directly.
+- PostgreSQL access is isolated behind the server-only `lib/db/server.ts` adapter using the official `@neondatabase/serverless` 1.2.2 driver. No UI component imports a Neon driver directly.
 - Authentication is isolated behind `lib/auth`; use Neon Managed Better Auth and verify the session on the server.
 - File access is isolated behind `lib/storage`; private bucket by default, server-side ownership checks, short-lived presigned URLs.
-- Listing validation remains domain logic and is not authorization or persistence.
-- All ownership, moderation state, role checks and publication transitions are enforced server-side and transactionally.
+- Listing validation remains domain logic and is not authorization or persistence. The authenticated `/api/listings` endpoint now creates private `draft` rows only; it does not publish listings.
+- The listing API derives owner identity only from a server-verified Better Auth session. Migration `0004_force_owner_scoped_rls.sql` forces RLS and uses a transaction-local `app.current_user_id` set by the server in the same SQL statement. The migration is committed but still awaits application in Neon. Public publication and moderator transitions remain disabled.
 - Never put database URLs, auth secrets, or object-storage credentials in client bundles, Git, logs, or public issue reports.
 
 ## Rollout sequence
@@ -67,9 +67,11 @@ Use standard PostgreSQL types, SQL migrations and `pg_dump`-compatible schema/da
 - Database migration `0002_seed_marketplace_categories.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported `INSERT 12` and `COMMIT`.
 - Database migration `0003_align_identity_ids_with_neon_auth.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported seven successful `ALTER TABLE` statements and `COMMIT`. The user-ID columns now use `text` to match Better Auth's opaque string IDs.
 - Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains. The Next.js integration uses `@neon/auth` 0.10.1 (the maintained package; `@neondatabase/auth` is deprecated): server/client adapters, API proxy, and Arabic/French sign-in and sign-up pages are committed. GitHub Actions run 201 passed dependency installation, marketplace tests, and `next build`. This is CI evidence only; it is not a live authentication test. Render environment variables `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are not configured; a Render environment-variable audit returned no keys. The cookie secret must be at least 32 characters.
+- Listing API: committed at `/api/listings` (GET own listings, POST authenticated private draft); the account page now displays the user's saved drafts. Database access uses parameterized SQL and does not trust a submitted owner ID. The endpoint remains unavailable until `NEON_DATABASE_URL`, Neon Auth secrets, and migration 0004 are configured. No live database write has been tested.
+- RLS migration 0004: committed, not yet applied. It forces RLS even for the table owner and limits normal users to their own drafts; catalogue tables allow read-only access. Moderation-event access remains closed.
 - Object Storage: not provisioned.
-- Listing persistence: not implemented; the current validation endpoint explicitly returns `validated_not_saved`.
-- Render deployment: the service has an older live deployment at https://cerca-tn.onrender.com (commit `cf5c0df031287e07c8da9ff8712727fbf1396d8c`). The latest auth integration commit `f9cd4531693fc7a24a65000f21e33cb493bf9a6e` is not deployed. No Render environment-variable keys or database credentials are configured.
+- Listing persistence: server-side private-draft implementation is committed but not live-tested. The older `/api/listings/validate` route remains validation-only; the homepage form now posts to `/api/listings`.
+- Render deployment: the service has an older live deployment at https://cerca-tn.onrender.com (commit `cf5c0df031287e07c8da9ff8712727fbf1396d8c`). Current authentication and database API commits are not deployed. The last Render environment-variable audit returned no keys; `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, and `NEON_DATABASE_URL` still need to be added securely by the user after code checks. No live auth or database test has occurred.
 - Paid services: none intentionally selected for Cerca. Never upgrade or add billing credentials.
 
-The Neon project and schema exist, but the application is not yet connected to PostgreSQL for listing persistence. Managed Better Auth is separately being wired through its official SDK; no secrets are committed. Keep all secrets out of Git and chat; configure them only through the provider's secure environment-variable interface when the database integration is ready.
+The server-side private-draft path and account draft list are implemented in GitHub, but are not yet usable on the live site. Remaining gates are: finish CI verification, apply migration 0004 in Neon, configure the three server-side Render secrets, deploy when free build capacity permits, then test sign-up/sign-in and owner-only draft persistence against Neon. Keep all secrets out of Git and chat; configure them only through the provider's secure environment-variable interface.
