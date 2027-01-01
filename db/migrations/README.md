@@ -16,7 +16,7 @@ Cerca uses plain PostgreSQL migrations in this directory.
 1. Confirm the target is the dedicated Cerca project `small-glitter-21449284`, primary branch `production`, Frankfurt, Neon Free. Never use AgroDías credentials or database.
 2. Review each new SQL file before execution. Apply it once, in numeric order, using the Neon SQL Editor while connected to the Cerca project and its intended database.
 3. Verify that the 12 tables exist, RLS is enabled on all of them, no unintended policies exist, and exactly 24 governorates are present.
-4. Do not connect the Next.js app yet. First implement and test the Better Auth session adapter and explicit RLS policies for anonymous, owner, moderator and administrator access.
+4. The Next.js Better Auth client/server adapters and bilingual sign-in/sign-up screens are now implemented and pass GitHub CI build checks, but they are not yet deployed or live-tested. Before connecting listing data, implement and test the server-verified session boundary and explicit RLS policies for anonymous, owner, moderator and administrator access.
 5. Keep the Render service unchanged until the backend adapter is ready and tested. Never commit connection strings or auth secrets.
 
 ## Rollback
