@@ -54,7 +54,15 @@ export async function GET(request: Request) {
       JOIN public.governorates g ON g.slug = l.governorate_slug
       LEFT JOIN public.job_details j ON j.listing_id = l.id
       WHERE l.status = 'published'
-        AND (${query} = '' OR l.title ILIKE '%' || ${query} || '%' OR l.description ILIKE '%' || ${query} || '%')
+        AND (
+          ${query} = ''
+          OR l.title ILIKE '%' || ${query} || '%'
+          OR l.description ILIKE '%' || ${query} || '%'
+          OR c.name_ar ILIKE '%' || ${query} || '%'
+          OR c.name_fr ILIKE '%' || ${query} || '%'
+          OR g.name_ar ILIKE '%' || ${query} || '%'
+          OR g.name_fr ILIKE '%' || ${query} || '%'
+        )
         AND (${category} = '' OR l.category_slug = ${category})
         AND (${governorate} = '' OR l.governorate_slug = ${governorate})
         AND (${type} = '' OR l.kind = ${type})
