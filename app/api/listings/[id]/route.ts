@@ -120,7 +120,6 @@ export async function PATCH(request: Request, context: Context) {
       contractType: existing.contractType ?? "",
       salaryMin: existing.salaryMin ?? "",
       salaryMax: existing.salaryMax ?? "",
-      attributes: mergedAttributes,
       ...parsed.value,
       attributes: mergedAttributes
     }) as Record<string, unknown>;
