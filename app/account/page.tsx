@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getAuth } from "../../lib/auth/server";
 import SignOutButton from "./sign-out-button";
+import MyListings from "./my-listings";
 
 async function AccountStatus() {
   let session: Awaited<ReturnType<ReturnType<typeof getAuth>["getSession"]>>["data"] | null = null;
@@ -42,6 +43,7 @@ async function AccountStatus() {
       <h1>مرحباً، {session.user.name || "بك"}</h1>
       <p>{session.user.email}</p>
       <p>تم التحقق من جلسة الدخول. إدارة الإعلانات والملف الشخصي ستُفعّل بعد ربط قاعدة البيانات.</p>
+      <MyListings />
       <SignOutButton />
       <Link className="auth-home" href="/">العودة إلى السوق</Link>
     </section>
