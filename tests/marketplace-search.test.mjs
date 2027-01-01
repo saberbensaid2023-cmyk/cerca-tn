@@ -134,6 +134,17 @@ test("validates decimal-comma salary ranges and amount limits", () => {
 });
 
 
+test("gives every subcategory a stable unique ID and localized labels", () => {
+  for (const category of categories) {
+    const ids = category.subcategories.map(({ id }) => id);
+    assert.equal(new Set(ids).size, ids.length, `Subcategory IDs must be unique in ${category.id}`);
+    for (const item of category.subcategories) {
+      assert.ok(item.id && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id));
+      assert.ok(item.ar.length > 0 && item.fr.length > 0);
+    }
+  }
+});
+
 test("uses one extensible category registry for discovery and listing types", () => {
   const ids = categories.map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length);
