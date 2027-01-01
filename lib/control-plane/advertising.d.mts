@@ -29,3 +29,31 @@ export function campaignsForSite<T extends Pick<AdvertisingCampaign, "siteIds">>
   campaigns: readonly T[],
   siteId: string
 ): T[];
+
+export interface CampaignMetricRow {
+  siteId: string;
+  impressions: number;
+  clicks: number;
+  currency?: string;
+  billedMinor?: number;
+  collectedMinor?: number;
+  refundsMinor?: number;
+}
+
+export interface CampaignMetricCurrencySummary {
+  billedMinor: number;
+  collectedMinor: number;
+  refundsMinor: number;
+  netCollectedMinor: number;
+}
+
+export interface CampaignMetricSummary {
+  impressions: number;
+  clicks: number;
+  currencies: Record<string, CampaignMetricCurrencySummary>;
+}
+
+export function summarizeCampaignMetrics(
+  rows: readonly CampaignMetricRow[],
+  siteId: string
+): CampaignMetricSummary;
