@@ -7,6 +7,7 @@ import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 import { draftErrorMessages, draftStatusMessages, type DraftStatusKey } from "../lib/marketplace/draft-messages.mjs";
 import { validateListingImages } from "../lib/marketplace/listing-media.mjs";
+import { authClient } from "../lib/auth/client";
 
 const draftCategories = categories.map(({ id, ar, fr, type }) => ({ value: id, ar, fr, type }));
 const attributeOptionLabel = (field: { optionLabels?: Record<string, { ar: string; fr: string }> }, value: string, language: "ar" | "fr") => field.optionLabels?.[value]?.[language] ?? value;
@@ -39,6 +40,7 @@ const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة",
 
 export default function Home() {
   const [language, setLanguage] = useState<"ar" | "fr">("ar");
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const [query, setQuery] = useState("");
   const [publicListings, setPublicListings] = useState<PublicListing[]>([]);
   const [publicSearchState, setPublicSearchState] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -146,12 +148,12 @@ export default function Home() {
         <nav className="nav"><a href="#categories">{isAr ? "التصنيفات" : "Catégories"}</a><a href="#how">{isAr ? "كيف يعمل؟" : "Comment ça marche ?"}</a></nav>
         <div className="actions">
           <button className="lang" onClick={() => setLanguage(isAr ? "fr" : "ar")}>{isAr ? "FR" : "عربي"}</button>
-          <a className="login" href="/account">{isAr ? "دخول" : "Connexion"}</a>
+          {session?.user ? <a className="login" href="/account">{isAr ? `مرحباً، ${session.user.name || "حسابي"}` : `Bonjour, ${session.user.name || "Mon compte"}`}</a> : <><a className="login" href="/auth/sign-in">{isAr ? "تسجيل الدخول" : "Connexion"}</a><a className="login" href="/auth/sign-up">{isAr ? "إنشاء حساب" : "Créer un compte"}</a></>}
           <button className="post" onClick={() => { setShowDraft(value => !value); setDraftStatus(""); }}>{showDraft ? (isAr ? "إغلاق النموذج" : "Fermer") : "＋ " + (isAr ? "أضف إعلانك" : "Déposer une annonce")}</button>
         </div>
       </header>
 
-      <div className="status-note" role="status">{isAr ? "نسخة أولية قيد التطوير: يمكنك استكشاف الفئات فقط حالياً؛ نشر الإعلانات والحسابات والتواصل لم تُفعّل بعد." : "Version initiale en développement : explorez les catégories. Les comptes, la publication et la messagerie ne sont pas encore activés."}</div>
+      {!session && !sessionPending && <div className="status-note" role="status">{isAr ? "يمكنك إنشاء حساب أو تسجيل الدخول لإدارة حسابك." : "Créez un compte ou connectez-vous pour gérer votre espace."}</div>}
 
       <section className="hero">
         <div className="hero-copy">
