@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   }
 
   const parsed = await readBoundedJsonObject(request);
-  if (parsed.ok === false) return json(parsed.status, { error: parsed.reason });
+  if ("status" in parsed) return json(parsed.status, { error: parsed.reason });
 
   const unknownFields = Object.keys(parsed.value).filter(key => !allowedFields.has(key));
   if (unknownFields.length) {
