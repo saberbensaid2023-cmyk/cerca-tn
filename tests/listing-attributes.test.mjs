@@ -64,3 +64,21 @@ test("every configured select option has Arabic and French labels", () => {
     }
   }
 });
+
+
+test("rejects malformed numeric strings instead of coercing JavaScript number syntax", () => {
+  for (const value of ["0x10", "1e3", "  ", "12abc", "Infinity"]) {
+    const result = validateListingDraft({ ...base, attributes: { mileage_km: value } });
+    assert.equal(result.valid, false, `Expected ${JSON.stringify(value)} to be rejected`);
+    assert.ok(result.errors["attributes.mileage_km"]);
+  }
+});
+
+test("accepts ordinary decimal numeric strings", () => {
+  const result = validateListingDraft({
+    ...base,
+    attributes: { mileage_km: "85000", year: "2018" }
+  });
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.errors, {});
+});
