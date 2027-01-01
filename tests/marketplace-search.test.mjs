@@ -208,3 +208,14 @@ test("search uses aliases from the standalone taxonomy registry", () => {
   assert.ok(categoryAliases.agriculture.includes("tracteur"));
   assert.ok(slugsFor("tracteur").includes("فلاحة ومعدات"));
 });
+
+test("includes important Tunisia marketplace categories and their local search aliases", () => {
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  for (const id of ["pets", "sports-leisure", "baby-kids", "business-equipment"]) {
+    assert.ok(byId.has(id), `Missing category: ${id}`);
+  }
+  assert.ok(slugsFor("قطط").includes("حيوانات وأليف"));
+  assert.ok(slugsFor("velo").includes("رياضة وترفيه"));
+  assert.ok(slugsFor("poussette").includes("أطفال ورضّع"));
+  assert.ok(slugsFor("materiel professionnel").includes("معدات مهنية وتجارية"));
+});
