@@ -6,7 +6,7 @@
 
 BEGIN;
 
-DO $
+DO $$
 DECLARE member_role text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cerca_app') THEN
