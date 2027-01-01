@@ -21,6 +21,14 @@ function sameOrigin(request: Request) {
   return Boolean(origin && origin === new URL(request.url).origin);
 }
 
+function cleanAttributes(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([, fieldValue]) => fieldValue !== "" && fieldValue !== null && fieldValue !== undefined)
+  );
+}
+
 function amount(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   return String(value).trim().replace(",", ".");
@@ -97,7 +105,11 @@ export async function PATCH(request: Request, context: Context) {
     const existing = existingRows[0];
     if (!existing) return json(404, { error: "draft_not_found_or_not_editable" });
 
-    const input = {
+    const patchAttributes = parsed.value.attributes;
+    const mergedAttributes = patchAttributes && typeof patchAttributes === "object" && !Array.isArray(patchAttributes)
+      ? { ...(existing.attributes ?? {}), ...patchAttributes }
+      : patchAttributes === undefined ? (existing.attributes ?? {}) : patchAttributes;
+    const input = cleanAttributes({
       type: existing.kind,
       category: existing.category_slug,
       title: existing.title,
@@ -108,9 +120,10 @@ export async function PATCH(request: Request, context: Context) {
       contractType: existing.contractType ?? "",
       salaryMin: existing.salaryMin ?? "",
       salaryMax: existing.salaryMax ?? "",
-      attributes: existing.attributes ?? {},
-      ...parsed.value
-    };
+      attributes: mergedAttributes,
+      ...parsed.value,
+      attributes: mergedAttributes
+    }) as Record<string, unknown>;
     const validation = validateListingDraft(input);
     if (!validation.valid) return json(422, { error: "validation_failed", fields: validation.errors });
 
