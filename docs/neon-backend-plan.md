@@ -56,15 +56,18 @@ References:
 
 Use standard PostgreSQL types, SQL migrations and `pg_dump`-compatible schema/data. Keep provider-specific auth and storage behind adapters. Maintain a documented export/restore procedure and avoid Neon-only SQL features in core marketplace tables.
 
-## Current status
+## Current status (verified 2027-01-01)
 
 - Provider selected: Neon Free.
-- Repository prepared: pending implementation commit.
-- Neon project created: no.
-- Database schema applied: no.
-- Authentication enabled: no.
-- Object Storage provisioned: no.
-- Live listings persisted: no.
-- Paid services enabled: no.
+- Dedicated Neon project: created by the user; project name `cerca-tn`, project ID `small-glitter-21449284`.
+- Primary branch: `production` (`br-fragrant-mud-bg8qkmx4`).
+- Region: AWS Europe Central 1 (Frankfurt).
+- Compute: Free plan, 0.25–2 CU autoscaling.
+- Database schema/migrations: not yet applied.
+- Better Auth: not yet enabled or integrated.
+- Object Storage: not provisioned.
+- Listing persistence: not implemented; the current validation endpoint explicitly returns `validated_not_saved`.
+- Render deployment: live at https://cerca-tn.onrender.com on the Free plan; no database credentials are configured in Render.
+- Paid services: none intentionally selected for Cerca. Never upgrade or add billing credentials.
 
-No project is created by this document. The actual Neon project must be created by the user in their own authenticated Console session, or through an explicitly supported account connection.
+The Neon project exists, but its database is not yet connected to the application. This document does not apply schema changes or create credentials. Keep all secrets out of Git and chat; configure them only through the provider's secure environment-variable interface when the database integration is ready.
