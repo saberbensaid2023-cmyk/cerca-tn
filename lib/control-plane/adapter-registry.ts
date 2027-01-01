@@ -8,7 +8,7 @@ export type AdapterResolution =
   | { ok: true; adapter: SiteAdapter }
   | {
       ok: false;
-      code: "ADAPTER_NOT_REGISTERED" | "SITE_CAPABILITY_UNAVAILABLE" | "ADAPTER_CAPABILITY_UNAVAILABLE";
+      code: "ADAPTER_NOT_REGISTERED" | "SITE_NOT_ACTIVE" | "SITE_CAPABILITY_UNAVAILABLE" | "ADAPTER_CAPABILITY_UNAVAILABLE";
     };
 
 /**
@@ -32,6 +32,9 @@ export class AdapterRegistry {
     site: ManagedSite,
     capability: SiteCapability,
   ): AdapterResolution {
+    if (site.status !== "active") {
+      return { ok: false, code: "SITE_NOT_ACTIVE" };
+    }
     const adapter = this.adapters.get(site.adapterKey);
     if (!adapter) {
       return { ok: false, code: "ADAPTER_NOT_REGISTERED" };
