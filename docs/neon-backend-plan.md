@@ -4,7 +4,6 @@
 
 Use a dedicated Neon project on the **Free plan only** for Cerca.tn. Do not create or connect a paid plan, enable usage-based billing, or accept an upgrade. If the Console presents a paid choice, stop.
 
-This is a provider decision for Cerca only. AgroDías remains completely untouched and has no shared database, credentials, users, storage, deployment, or runtime dependency.
 
 ## Verified Free allowances (checked against Neon documentation on 2027-01-01)
 
