@@ -24,6 +24,7 @@ test("normal users can insert only their own private draft listings", () => {
 });
 
 test("moderation events remain closed to ordinary accounts", () => {
+  assert.ok(migration.includes("l.owner_id = listing_images.owner_id AND l.status = 'draft'"));
   assert.ok(migration.includes("Moderation events remain inaccessible to ordinary users"));
   assert.ok(!migration.includes("ON public.listing_moderation_events"));
 });
