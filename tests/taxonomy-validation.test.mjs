@@ -50,3 +50,16 @@ test("rejects fields attached to unknown categories and invalid numeric ranges",
   assert.ok(result.errors.some((error) => error.includes("unknown category")));
   assert.ok(result.errors.some((error) => error.includes("minimum greater than its maximum")));
 });
+
+
+test("rejects non-boolean filterable and searchable metadata flags", () => {
+  const result = validateTaxonomy({
+    categories: [{ id: "cars", type: "product", ar: "سيارات", fr: "Voitures", subcategories: [] }],
+    categoryAttributeDefinitions: {
+      cars: [{ key: "make", type: "text", required: false, filterable: "yes", searchable: 1, ar: "الماركة", fr: "Marque" }]
+    }
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes("filterable")));
+  assert.ok(result.errors.some((error) => error.includes("searchable")));
+});
