@@ -193,7 +193,7 @@ test("finds categories when a search word has one simple typo", () => {
 });
 
 test("matches Arabic searches with common alef spelling variants", () => {
-  assert.ok(slugsFor("الات فلاحية").includes("فلاحة ومعدات"));
+  assert.ok(slugsFor("الكترونيات").includes("هواتف وإلكترونيات"));
 });
 
 test("does not use fuzzy matching for very short words", () => {
