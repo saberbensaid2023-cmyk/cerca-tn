@@ -20,7 +20,7 @@ export default function SignUpPage() {
     try {
       const result = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password });
       if (result.error) throw result.error;
-      window.location.assign("/");
+      window.location.assign("/account");
     } catch {
       setError(ar ? "تعذر إنشاء الحساب. تحقق من البيانات وحاول ببريد إلكتروني آخر إذا كان مسجلاً." : "Création impossible. Vérifiez les informations ou essayez une autre adresse e-mail.");
     } finally {
