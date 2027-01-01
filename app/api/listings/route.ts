@@ -42,9 +42,12 @@ export async function GET() {
 
     const sql = getDatabase();
     const rows = await sql`
+      WITH request_identity AS MATERIALIZED (
+        SELECT set_config('app.current_user_id', ${user.id}, true)
+      )
       SELECT id, kind, category_slug, title, description, governorate_slug,
              city, price_tnd::text AS price_tnd, status, created_at, updated_at
-      FROM public.listings
+      FROM public.listings, request_identity
       WHERE owner_id = ${user.id}
       ORDER BY updated_at DESC
       LIMIT 50
@@ -93,9 +96,12 @@ export async function POST(request: Request) {
     const sql = getDatabase();
 
     const rows = await sql`
-      WITH profile_upsert AS (
+      WITH request_identity AS MATERIALIZED (
+        SELECT set_config('app.current_user_id', ${user.id}, true)
+      ),
+      profile_upsert AS (
         INSERT INTO public.profiles (id, display_name)
-        VALUES (${user.id}, ${user.name})
+        SELECT ${user.id}, ${user.name} FROM request_identity
         ON CONFLICT (id) DO UPDATE
           SET display_name = EXCLUDED.display_name, updated_at = now()
         RETURNING id
