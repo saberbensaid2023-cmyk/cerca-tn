@@ -2,11 +2,14 @@ import { getAuth } from "../../../../lib/auth/server";
 
 export const runtime = "nodejs";
 
+type AuthHandler = ReturnType<ReturnType<typeof getAuth>["handler"]>;
+type AuthRequest = Parameters<AuthHandler["GET"]>[0];
+type AuthContext = Parameters<AuthHandler["GET"]>[1];
 type AuthMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 function handle(method: AuthMethod) {
-  return async (request: Request): Promise<Response> => {
-    let handler: ReturnType<ReturnType<typeof getAuth>["handler"]>;
+  return async (request: AuthRequest, context: AuthContext): Promise<Response> => {
+    let handler: AuthHandler;
 
     try {
       handler = getAuth().handler();
@@ -17,7 +20,7 @@ function handle(method: AuthMethod) {
       );
     }
 
-    return handler[method](request);
+    return handler[method](request, context);
   };
 }
 
