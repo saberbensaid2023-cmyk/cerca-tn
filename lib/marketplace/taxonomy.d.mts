@@ -13,5 +13,6 @@ export interface CategoryAttributeDefinition {
   min?: number;
   max?: number;
   options?: string[];
+  optionLabels?: Record<string, { ar: string; fr: string }>;
 }
 export const categoryAttributeDefinitions: Record<string, CategoryAttributeDefinition[]>;
