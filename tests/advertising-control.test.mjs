@@ -82,3 +82,8 @@ test("ignores malformed metric rows without mixing them into site totals", async
     currencies: {}
   });
 });
+
+
+test("rejects impossible calendar dates even when the timestamp shape looks valid", () => {
+  assert.equal(validateCampaign({ ...valid, startsAt: "2027-02-30T00:00:00.000Z" }, sites).valid, false);
+});
