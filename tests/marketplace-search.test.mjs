@@ -111,3 +111,24 @@ test("accepts zero and decimal TND amounts", () => {
   assert.equal(validateListingDraft({ ...validProductDraft, price: "0" }).valid, true);
   assert.equal(validateListingDraft({ ...validProductDraft, price: "125.50" }).valid, true);
 });
+
+
+test("handles malformed draft input without throwing", () => {
+  assert.equal(validateListingDraft(null).valid, false);
+  assert.equal(validateListingDraft([]).valid, false);
+  assert.equal(validateListingDraft("not-an-object").valid, false);
+});
+
+test("validates decimal-comma salary ranges and amount limits", () => {
+  const validJob = {
+    ...validProductDraft,
+    type: "job",
+    category: "jobs",
+    contractType: "CDD",
+    salaryMin: "1 200"
+  };
+  assert.ok(validateListingDraft({ ...validJob, salaryMin: "1200,50", salaryMax: "1200,40" }).errors.salaryMax);
+  assert.equal(validateListingDraft({ ...validJob, salaryMin: "1200,40", salaryMax: "1200,50" }).valid, true);
+  assert.ok(validateListingDraft({ ...validProductDraft, price: "100000000.01" }).errors.price);
+  assert.ok(validateListingDraft({ ...validProductDraft, price: 100000001 }).errors.price);
+});
