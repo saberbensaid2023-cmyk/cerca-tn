@@ -10,6 +10,7 @@
 - Listing draft validation for products, services and jobs, including prices, salary ranges and required contract details.
 - Neon Managed Better Auth integration: sign-up, sign-in, session verification and email-OTP password recovery.
 - Server API for creating, listing, editing and deleting a user's private drafts.
+- Owner-only draft-to-review submission endpoint, guarded by a production database migration and an explicit feature flag.
 - Public search API for published listings only, with bounded text, category, governorate and listing-type filters.
 - PostgreSQL schema, category-field seed, owner-scoped RLS policies and a dedicated least-privilege application role migration.
 - Automated Node.js regression tests and a production Next.js build in GitHub Actions.
@@ -20,7 +21,6 @@
 - Neon project migrations `0001` through `0006` have been applied in the production branch, as confirmed by the project owner on 2027-01-01.
 - The owner confirmed setting the dedicated `cerca_app` database connection string in Render. The server rejects database URLs that do not use the `cerca_app` role.
 - A real password-recovery email containing an OTP was received, confirming that the email delivery path is active. The complete OTP verification → password change → subsequent sign-in flow has not yet been independently verified end-to-end.
-- Latest recorded GitHub Actions build check passed for commit `fe68c06c4e0bfde7e4564bebe54fa7b34c5623c2`; the corresponding Render deployment reached `live`.
 
 ## Features not yet production-complete
 
