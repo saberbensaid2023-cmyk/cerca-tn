@@ -21,7 +21,7 @@ export default function Home() {
     document.documentElement.lang = language;
     document.documentElement.dir = isAr ? "rtl" : "ltr";
   }, [language, isAr]);
-  const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[\\u064B-\\u065F\\u0670]/g, "").trim();
+  const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\\p{M}/gu, "").replace(/[ـًٌٍَُِّْٰ]/g, "").trim();
   const filtered = useMemo(() => {
     const term = normalize(query);
     if (!term) return categories;
@@ -47,7 +47,7 @@ export default function Home() {
           <h1>{isAr ? <>كل ما تبحث عنه،<br /><em>أقرب إليك.</em></> : <>Tout ce que vous cherchez,<br /><em>plus près de vous.</em></>}</h1>
           <p>{isAr ? "بيع، اشترِ، اعثر على خدمة أو فرصة عمل — في مكان واحد يجمع تونس." : "Achetez, vendez, trouvez un service ou un emploi — partout en Tunisie, au même endroit."}</p>
           <div className="search-panel">
-            <label className="search-field"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder={isAr ? "ماذا تبحث عنه؟ سيارة، هاتف، عمل..." : "Que recherchez-vous ? Voiture, téléphone, emploi..."} /></label>
+            <label className="search-field"><span>⌕</span><input aria-label={isAr ? "ابحث عن فئة" : "Rechercher une catégorie"} value={query} onChange={e => setQuery(e.target.value)} placeholder={isAr ? "ماذا تبحث عنه؟ سيارة، هاتف، عمل..." : "Que recherchez-vous ? Voiture, téléphone, emploi..."} /></label>
             <button className="search-btn" onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" })}>{isAr ? "استكشف" : "Explorer"}</button>
           </div>
           <p className="search-note">{isAr ? "ابحث عن فئة بالعربية أو الفرنسية أو بكلمات دارجة. البحث في الإعلانات سيُفعّل عند إطلاق النشر." : "Recherchez une catégorie en arabe, en français ou avec des mots courants. La recherche d’annonces sera activée avec la publication."}</p>
