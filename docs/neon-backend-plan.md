@@ -65,11 +65,11 @@ Use standard PostgreSQL types, SQL migrations and `pg_dump`-compatible schema/da
 - Compute: Free plan, 0.25–2 CU autoscaling.
 - Database migration `0001_marketplace_core.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported 19 successful statements, including 24 governorates and COMMIT.
 - Database migration `0002_seed_marketplace_categories.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported `INSERT 12` and `COMMIT`.
-- Database migration `0003_align_identity_ids_with_neon_auth.sql`: prepared in GitHub, not yet applied. It changes application user-ID columns from UUID to text to match Better Auth's opaque string IDs; existing UUID values are preserved as text.
-- Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains; application-side SDK integration is not implemented. Neon’s current Next.js quickstart uses `@neon/auth` (not the deprecated `@neondatabase/auth`) and requires `NEON_AUTH_BASE_URL` plus a 32+ character `NEON_AUTH_COOKIE_SECRET`.
+- Database migration `0003_align_identity_ids_with_neon_auth.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported seven successful `ALTER TABLE` statements and `COMMIT`. The user-ID columns now use `text` to match Better Auth's opaque string IDs.
+- Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains. The current Next.js integration uses `@neon/auth` 0.10.1 (the maintained package; `@neondatabase/auth` is deprecated). Application API proxy and server/client adapters are being added. Render environment variables `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are not configured yet; the cookie secret must be at least 32 characters.
 - Object Storage: not provisioned.
 - Listing persistence: not implemented; the current validation endpoint explicitly returns `validated_not_saved`.
 - Render deployment: live at https://cerca-tn.onrender.com on the Free plan; no database credentials are configured in Render.
 - Paid services: none intentionally selected for Cerca. Never upgrade or add billing credentials.
 
-The Neon project exists, but its database is not yet connected to the application. This document does not apply schema changes or create credentials. Keep all secrets out of Git and chat; configure them only through the provider's secure environment-variable interface when the database integration is ready.
+The Neon project and schema exist, but the application is not yet connected to PostgreSQL for listing persistence. Managed Better Auth is separately being wired through its official SDK; no secrets are committed. Keep all secrets out of Git and chat; configure them only through the provider's secure environment-variable interface when the database integration is ready.
