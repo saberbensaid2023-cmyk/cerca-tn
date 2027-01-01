@@ -20,7 +20,7 @@ test("every listing validation error has Arabic and French copy", () => {
 test("every draft status has Arabic and French copy", () => {
   const keys = [
     "restored", "readUnavailable", "saved", "saveUnavailable",
-    "removed", "removeUnavailable", "validNotPublished"
+    "removed", "removeUnavailable", "validNotPublished", "serverUnavailable"
   ];
   for (const language of ["ar", "fr"]) {
     assert.deepEqual(Object.keys(draftStatusMessages[language]).sort(), [...keys].sort());
