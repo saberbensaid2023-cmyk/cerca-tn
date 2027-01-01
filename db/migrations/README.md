@@ -2,23 +2,29 @@
 
 Cerca uses plain PostgreSQL migrations in this directory.
 
-## Current migration
+## Migration history
 
-- `0001_marketplace_core.sql` creates the first marketplace tables and seeds Tunisia's 24 governorates.
-- `0002_seed_marketplace_categories.sql` idempotently seeds the 12 current top-level marketplace categories. It was applied successfully in Neon on 2027-01-01 (`INSERT 12`, `COMMIT`).
-- `0003_align_identity_ids_with_neon_auth.sql` changes user identity columns to `text`, matching Neon Managed Better Auth's opaque string user IDs while preserving any existing UUID values as text. It was applied successfully in Neon on 2027-01-01 (seven `ALTER TABLE` statements and `COMMIT`).
-- `0001_marketplace_core.sql` enables Row Level Security (RLS) on every application table and intentionally creates **no permissive policies**. Application reads/writes remain blocked until Managed Better Auth is integrated and matching owner/moderator policies are added and tested.
-- It does not create users, credentials, Neon Auth, Object Storage, or Render environment variables.
-- It does not publish listings. New listings default to `draft`; the public state must only be assigned by a trusted moderation workflow.
+- `0001_marketplace_core.sql` creates the marketplace tables and seeds Tunisia's 24 governorates. Applied successfully by the user in Neon on 2027-01-01 (19 successful statements and COMMIT).
+- `0002_seed_marketplace_categories.sql` idempotently seeds the 12 top-level categories. Applied successfully by the user in Neon on 2027-01-01 (`INSERT 12` and COMMIT).
+- `0003_align_identity_ids_with_neon_auth.sql` changes user identity columns to text for Neon Managed Better Auth opaque IDs. Applied successfully by the user in Neon on 2027-01-01 (seven ALTER statements and COMMIT).
+- `0004_force_owner_scoped_rls.sql` forces RLS even for the table owner and adds public catalogue reads plus owner-only draft access. **Committed but not yet applied in Neon.** It is required before the new listing API can read/write application tables. Review and apply only to Cerca's production branch.
+
+## Security model
+
+The server verifies the Better Auth session, derives the user ID from that session (never from submitted JSON), and sets `app.current_user_id` inside the same parameterized SQL statement. Migration 0004 uses that transaction-local value in RLS policies. The Neon connection string is server-only and must never be exposed to browser code.
+
+Public listing publication is intentionally not implemented. New submissions are saved only with status `draft`; no user-facing endpoint can set `published`. Moderator/admin workflows remain unavailable.
 
 ## Safe application procedure
 
-1. Confirm the target is the dedicated Cerca project `small-glitter-21449284`, primary branch `production`, Frankfurt, Neon Free. Never use AgroDías credentials or database.
-2. Review each new SQL file before execution. Apply it once, in numeric order, using the Neon SQL Editor while connected to the Cerca project and its intended database.
-3. Verify that the 12 tables exist, RLS is enabled on all of them, no unintended policies exist, and exactly 24 governorates are present.
-4. The Next.js Better Auth client/server adapters and bilingual sign-in/sign-up screens are now implemented and pass GitHub CI build checks, but they are not yet deployed or live-tested. Before connecting listing data, implement and test the server-verified session boundary and explicit RLS policies for anonymous, owner, moderator and administrator access.
-5. Keep the Render service unchanged until the backend adapter is ready and tested. Never commit connection strings or auth secrets.
+1. Confirm the target is Cerca project `small-glitter-21449284`, branch `production`, Frankfurt, Neon Free.
+2. Apply only unapplied migrations, in numeric order. Do not rerun 0001–0003; they are already applied.
+3. Before applying 0004, review that it targets only Cerca and preserves owner isolation. Then verify RLS is forced and policies exist as intended.
+4. Configure secrets only in Render's secure Environment interface. Never commit or paste connection strings/auth secrets into chat.
+5. Test anonymous denial, owner draft creation/read, and cross-account denial before enabling any broader functionality.
+
+Never use AgroDías credentials or database. Do not upgrade or enable paid usage.
 
 ## Rollback
 
-This initial migration is additive. If it must be rolled back before any data is created, use a separately reviewed rollback script; do not casually drop tables from a live database.
+Do not drop tables or policies casually. Any rollback must be a separately reviewed migration that preserves user data.
