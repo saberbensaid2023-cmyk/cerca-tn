@@ -1,4 +1,4 @@
--- Apply after 0001, 0002 and 0003.
+-- Apply after 0001, 0002, 0003 and 0004.
 -- Force RLS even for the table owner. The trusted server sets
 -- app.current_user_id transaction-locally after verifying the Neon Auth session.
 -- Never expose NEON_DATABASE_URL to browser code or users.
