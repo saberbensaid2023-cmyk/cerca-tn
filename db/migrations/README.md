@@ -41,4 +41,4 @@ Do not drop tables or policies casually. Any rollback must be a separately revie
 
 The matching `POST /api/listings/:id/submit` endpoint derives the owner ID from the verified Neon Auth session and changes only the status field. It cannot accept a caller-supplied owner or target status.
 
-**Production activation status:** migration 0007 is committed but has not been applied to the Neon production branch. The endpoint must not be presented as active until the migration is applied and the owner submission flow is verified against the live database. Migrations 0001–0006 remain applied; do not rerun them.
+**Production activation status:** migration 0007 is committed but has not been applied to the Neon production branch. The account-page submission control is feature-flagged and stays disabled while `NEXT_PUBLIC_LISTING_SUBMISSION_ENABLED` is unset or not `true`. Apply migration 0007, verify owner submission and cross-account denial against the live database, then enable that Render environment variable. Migrations 0001–0006 remain applied; do not rerun them.
