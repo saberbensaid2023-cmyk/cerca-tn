@@ -14,7 +14,7 @@ This repository currently contains the first responsive frontend scaffold:
 
 ## Important limitations
 
-This is an early frontend foundation, not a live marketplace. The following are **not implemented or connected**:
+This is an early frontend foundation, not a live marketplace. The production framework is Next.js 16.5.3; CI runs a production build and reports npm audit findings. The following are **not implemented or connected**:
 - User registration, login, and account management.
 - Real listings, listing creation, editing, and deletion.
 - Database, image storage, and messaging.
@@ -41,6 +41,10 @@ To create a production build:
 npm run build
 npm start
 ```
+
+## Marketplace data model
+
+The proposed production schema, ownership rules, moderation lifecycle, location model and security requirements are documented in [docs/marketplace-data-model.md](docs/marketplace-data-model.md). This is a design document only; no Cerca database or authentication project has been provisioned.
 
 ## Recommended next milestones
 
