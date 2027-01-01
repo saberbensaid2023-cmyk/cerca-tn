@@ -122,6 +122,8 @@ export async function PATCH(request: Request, context: Context) {
       `
     ]);
 
+    if (!updated.length) return json(404, { error: "draft_not_found_or_not_editable" });
+
     return json(200, { ok: true, listing: { id, status: "draft" } });
   } catch (error) {
     return backendError(error);
