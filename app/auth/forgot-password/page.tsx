@@ -25,9 +25,20 @@ export default function ForgotPasswordPage() {
       const result = await authClient.forgetPassword.emailOtp({ email: email.trim() });
       if (result.error) throw result.error;
       setStep("code");
-      setSuccess(ar ? "إذا كان هذا البريد مرتبطاً بحساب، فسيصلك رمز التحقق. لا يمكن تغيير كلمة المرور دون الرمز الصحيح." : "Si cette adresse est associée à un compte, vous recevrez un code. Le mot de passe ne peut pas être modifié sans ce code.");
+      setSuccess(ar ? "أرسلنا رسالة إلى بريدك. افتح تطبيق البريد، وانسخ رمز التحقق المكوّن من 6 أرقام (لا يوجد رابط للضغط عليه). تنتهي صلاحيته خلال 10 دقائق." : "Un e-mail a été envoyé. Ouvrez votre messagerie et copiez le code à 6 chiffres (aucun lien à cliquer). Il expire dans 10 minutes.");
     } catch {
       setError(ar ? "تعذر إرسال الرمز الآن. تحقق من البريد وحاول مجدداً بعد قليل." : "Impossible d’envoyer le code. Vérifiez l’adresse et réessayez plus tard.");
+    } finally { setBusy(false); }
+  }
+
+  async function resendCode() {
+    setBusy(true); setError(""); setSuccess(""); setOtp("");
+    try {
+      const result = await authClient.forgetPassword.emailOtp({ email: email.trim() });
+      if (result.error) throw result.error;
+      setSuccess(ar ? "أرسلنا رمزاً جديداً. افتح بريدك الإلكتروني وخذ الرمز المكوّن من 6 أرقام؛ لا تحتاج إلى الضغط على رابط." : "Un nouveau code a été envoyé. Ouvrez votre e-mail et utilisez le code à 6 chiffres ; aucun lien n’est nécessaire.");
+    } catch {
+      setError(ar ? "تعذر إرسال رمز جديد. حاول بعد قليل." : "Impossible d’envoyer un nouveau code. Réessayez plus tard.");
     } finally { setBusy(false); }
   }
 
@@ -94,9 +105,10 @@ export default function ForgotPasswordPage() {
         )}
         {step === "code" && (
           <form className="auth-form" onSubmit={verifyCode}>
+            <p>{ar ? "انتقل الآن إلى تطبيق البريد وافتح رسالة Cerca.tn. انسخ الرمز المكوّن من 6 أرقام ثم ارجع إلى هذه الصفحة." : "Ouvrez maintenant votre messagerie, trouvez l’e-mail de Cerca.tn, copiez le code à 6 chiffres puis revenez sur cette page."}</p>
             <label>{ar ? "رمز التحقق (6 أرقام)" : "Code de vérification (6 chiffres)"}<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
             <button className="search-btn auth-submit" type="submit" disabled={busy || otp.length !== 6}>{busy ? (ar ? "جارٍ التحقق..." : "Vérification...") : (ar ? "تحقق من الرمز" : "Vérifier le code")}</button>
-            <button className="lang" type="button" disabled={busy} onClick={() => { setStep("email"); setOtp(""); setSuccess(""); setError(""); }}>{ar ? "إرسال رمز جديد" : "Renvoyer un code"}</button>
+            <button className="lang" type="button" disabled={busy} onClick={resendCode}>{ar ? "إرسال رمز جديد" : "Renvoyer un code"}</button>
           </form>
         )}
         {step === "password" && (
