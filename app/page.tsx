@@ -6,6 +6,7 @@ import { categories, searchCategories } from "../lib/marketplace/search.mjs";
 export default function Home() {
   const [language, setLanguage] = useState<"ar" | "fr">("ar");
   const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const isAr = language === "ar";
   useEffect(() => {
     document.documentElement.lang = language;
@@ -43,7 +44,8 @@ export default function Home() {
 
       <section className="categories section" id="categories">
         <div className="section-head"><div><span className="kicker">{isAr ? "اكتشف Cerca" : "Explorez Cerca"}</span><h2>{isAr ? "ابحث حسب الفئة" : "Parcourir les catégories"}</h2><p>{isAr ? "اختر المجال للوصول إلى ما تحتاجه." : "Choisissez une catégorie pour trouver ce qu’il vous faut."}</p></div><span className="all-label">{isAr ? "تونس كاملة" : "Toute la Tunisie"} ↗</span></div>
-        <div className="category-grid">{filtered.length ? filtered.map(c => <button className="category" key={c.ar} onClick={() => setQuery(isAr ? c.ar : c.fr)}><span className="category-icon">{c.icon}</span><span className="category-title">{isAr ? c.ar : c.fr}</span><small>{isAr ? c.countAr : c.countFr}</small><span className="arrow">↗</span></button>) : <p className="empty">{isAr ? "لا توجد فئة مطابقة. جرّب كلمة أخرى." : "Aucune catégorie trouvée. Essayez un autre mot."}</p>}</div>
+        <div className="category-grid">{filtered.length ? filtered.map(c => <button className={activeCategory === c.ar ? "category selected" : "category"} key={c.ar} onClick={() => setActiveCategory(activeCategory === c.ar ? null : c.ar)} aria-pressed={activeCategory === c.ar}><span className="category-icon">{c.icon}</span><span className="category-title">{isAr ? c.ar : c.fr}</span><small>{isAr ? c.countAr : c.countFr}</small><span className="arrow">↗</span></button>) : <p className="empty">{isAr ? "لا توجد فئة مطابقة. جرّب كلمة أخرى." : "Aucune catégorie trouvée. Essayez un autre mot."}</p>}</div>
+        {activeCategory && categories.filter(c => c.ar === activeCategory).map(c => <div className="subcategory-panel" key={c.ar}><div className="subcategory-heading">{isAr ? `تصفح ${c.ar}` : `Explorer : ${c.fr}`}</div><div className="subcategory-list">{c.subcategories.map(item => <button key={item.ar} onClick={() => setQuery(isAr ? item.ar : item.fr)}>{isAr ? item.ar : item.fr}<span>↗</span></button>)}</div><p>{isAr ? "هذه أقسام التصنيف؛ عرض الإعلانات الفعلية سيتاح بعد تشغيل النشر والبحث." : "Ces sous-catégories structurent le catalogue. Les annonces réelles seront affichées après l’activation de la publication et de la recherche."}</p></div>)}
       </section>
 
       <section className="trust section" id="how"><div><span className="kicker">{isAr ? "تجربة أسهل" : "Une expérience plus simple"}</span><h2>{isAr ? "سوق واحد، فرص كثيرة." : "Un marché, mille possibilités."}</h2></div><div className="trust-points"><p><b>01</b><span>{isAr ? "ابحث بسهولة" : "Recherchez facilement"}<small>{isAr ? "اكتب ما تحتاجه بلغتك." : "Décrivez ce que vous cherchez."}</small></span></p><p><b>02</b><span>{isAr ? "تواصل مباشرة" : "Contactez directement"}<small>{isAr ? "تواصل مع البائع أو مقدم الخدمة." : "Échangez avec le vendeur ou prestataire."}</small></span></p><p><b>03</b><span>{isAr ? "اتفق بثقة" : "Échangez avec confiance"}<small>{isAr ? "تحقق من التفاصيل قبل أي تعامل." : "Vérifiez les détails avant tout accord."}</small></span></p></div></section>
