@@ -23,7 +23,13 @@ test("category fields are defined as extensible taxonomy data", () => {
 
 
 test("database category attribute seed matches every application form field", () => {
-  const seeded = [...categoryAttributeMigration.matchAll(/^  \\('([^']+)','([^']+)'/gm)]
+  const seeded = categoryAttributeMigration.split("\n")
+    .filter((line) => line.startsWith("  ('"))
+    .map((line) => {
+      const [category, keyPart] = line.slice(3).split("','");
+      return `${category.slice(1)}:${keyPart.split("'")[0]}`;
+    })
+    .sort();
     .map((match) => `${match[1]}:${match[2]}`)
     .sort();
   const configured = Object.entries(categoryAttributeDefinitions)
