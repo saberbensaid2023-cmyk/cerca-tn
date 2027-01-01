@@ -6,6 +6,8 @@ const migration = await readFile(new URL("../db/migrations/0005_force_owner_scop
 const attributes = await readFile(new URL("../db/migrations/0004_seed_category_attributes.sql", import.meta.url), "utf8");
 const route = await readFile(new URL("../app/api/listings/route.ts", import.meta.url), "utf8");
 const searchRoute = await readFile(new URL("../app/api/search/route.ts", import.meta.url), "utf8");
+const homePage = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+const accountListings = await readFile(new URL("../app/account/my-listings.tsx", import.meta.url), "utf8");
 
 test("owner-scoped RLS is forced for the application tables", () => {
   assert.ok(migration.includes("ALTER TABLE public.%I FORCE ROW LEVEL SECURITY"));
@@ -46,6 +48,8 @@ test("public search returns published listings only with bounded filters", () =>
   assert.ok(searchRoute.includes("JOIN public.categories"));
   assert.ok(searchRoute.includes("JOIN public.governorates"));
   assert.ok(searchRoute.includes("ILIKE '%' ||"));
+  assert.ok(searchRoute.includes("c.name_ar ILIKE"));
+  assert.ok(searchRoute.includes("g.name_fr ILIKE"));
   assert.ok(!searchRoute.includes("owner_id"));
 });
 
@@ -61,4 +65,18 @@ test("draft item API permits only owner-scoped draft edits and deletion", () => 
   assert.ok(draftItemRoute.includes("same_origin_request_required"));
   assert.ok(!draftItemRoute.includes("pending_review"));
   assert.ok(!draftItemRoute.includes("published"));
+});
+
+
+test("homepage queries the published search API and cancels stale requests", () => {
+  assert.ok(homePage.includes("/api/search?"));
+  assert.ok(homePage.includes('params.set("category", activeCategory)'));
+  assert.ok(homePage.includes("controller.abort()"));
+  assert.ok(homePage.includes("إعلانات منشورة فقط"));
+});
+
+test("account UI exposes deletion only for the user private draft list", () => {
+  assert.ok(accountListings.includes('method: "DELETE"'));
+  assert.ok(accountListings.includes("مسودة خاصة — غير منشورة"));
+  assert.ok(accountListings.includes("setItems(current => current.filter"));
 });
