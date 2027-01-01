@@ -84,7 +84,7 @@ export async function PATCH(request: Request, context: Context) {
           l.governorate_slug,
           l.city,
           l.price_tnd::text AS price,
-          l.updated_at,
+          l.updated_at::text AS updated_at,
           jd.contract_type AS "contractType",
           jd.salary_min_tnd::text AS "salaryMin",
           jd.salary_max_tnd::text AS "salaryMax",
