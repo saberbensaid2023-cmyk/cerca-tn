@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { categories, searchCategories } from "../lib/marketplace/search.mjs";
 import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace/listing-draft.mjs";
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
+import { draftErrorMessages, draftStatusMessages, type DraftStatusKey } from "../lib/marketplace/draft-messages.mjs";
 
 const draftCategories = [{ value: "vehicles", ar: "سيارات", fr: "Véhicules", type: "product" }, { value: "real-estate", ar: "عقارات", fr: "Immobilier", type: "product" }, { value: "electronics", ar: "هواتف وإلكترونيات", fr: "Téléphones et high-tech", type: "product" }, { value: "home-furniture", ar: "منزل وأثاث", fr: "Maison et meubles", type: "product" }, { value: "services", ar: "خدمات وحرف", fr: "Services et artisanat", type: "service" }, { value: "jobs", ar: "وظائف", fr: "Emploi", type: "job" }, { value: "fashion", ar: "ملابس وإكسسوارات", fr: "Mode et accessoires", type: "product" }, { value: "agriculture", ar: "فلاحة ومعدات", fr: "Agriculture et matériel", type: "product" }];
 const browserDraftStorage = {
@@ -13,30 +14,6 @@ const browserDraftStorage = {
 };
 const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة","Ariana"],["ben-arous","بن عروس","Ben Arous"],["manouba","منوبة","La Manouba"],["nabeul","نابل","Nabeul"],["zaghouan","زغوان","Zaghouan"],["bizerte","بنزرت","Bizerte"],["beja","باجة","Béja"],["jendouba","جندوبة","Jendouba"],["kef","الكاف","Le Kef"],["siliana","سليانة","Siliana"],["sousse","سوسة","Sousse"],["monastir","المنستير","Monastir"],["mahdia","المهدية","Mahdia"],["sfax","صفاقس","Sfax"],["kairouan","القيروان","Kairouan"],["kasserine","القصرين","Kasserine"],["sidi-bouzid","سيدي بوزيد","Sidi Bouzid"],["gabes","قابس","Gabès"],["medenine","مدنين","Médenine"],["tataouine","تطاوين","Tataouine"],["gafsa","قفصة","Gafsa"],["tozeur","توزر","Tozeur"],["kebili","قبلي","Kébili"]] as const;
 
-const draftErrorMessages = {
-  ar: {
-    category: "اختر فئة مناسبة لنوع الإعلان.",
-    title: "يجب أن يكون العنوان بين 5 و80 حرفاً.",
-    description: "يجب أن يكون الوصف بين 20 و5000 حرف.",
-    governorate: "اختر ولاية من الولايات التونسية الـ24.",
-    city: "اسم المدينة يجب ألا يتجاوز 80 حرفاً.",
-    price: "أدخل سعراً صحيحاً غير سالب بالدينار التونسي.",
-    contractType: "أضف نوع عقد العمل.",
-    salaryMin: "أدخل راتباً أدنى صحيحاً.",
-    salaryMax: "أدخل راتباً أقصى صحيحاً، ولا تجعله أقل من الراتب الأدنى."
-  },
-  fr: {
-    category: "Choisissez une catégorie adaptée au type d’annonce.",
-    title: "Le titre doit contenir entre 5 et 80 caractères.",
-    description: "La description doit contenir entre 20 et 5 000 caractères.",
-    governorate: "Choisissez l’un des 24 gouvernorats tunisiens.",
-    city: "Le nom de la ville ne doit pas dépasser 80 caractères.",
-    price: "Saisissez un prix TND valide et positif ou égal à zéro.",
-    contractType: "Précisez le type de contrat.",
-    salaryMin: "Saisissez un salaire minimum valide.",
-    salaryMax: "Saisissez un salaire maximum valide, supérieur ou égal au minimum."
-  }
-} as const;
 
 export default function Home() {
   const [language, setLanguage] = useState<"ar" | "fr">("ar");
@@ -45,23 +22,23 @@ export default function Home() {
   const [showDraft, setShowDraft] = useState(false);
   const [draft, setDraft] = useState<ListingDraftInput>({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
-  const [draftStatus, setDraftStatus] = useState("");
+  const [draftStatus, setDraftStatus] = useState<DraftStatusKey | "">("");
   useEffect(() => {
     const result = loadListingDraft(browserDraftStorage);
     if (result.status === "restored" && result.draft) {
       setDraft(result.draft);
-      setDraftStatus(language === "ar" ? "استعدنا مسودتك المحفوظة على هذا الجهاز." : "Votre brouillon enregistré sur cet appareil a été restauré.");
+      setDraftStatus("restored");
     } else if (result.status === "unavailable") {
-      setDraftStatus(language === "ar" ? "تعذر قراءة المسودة المحفوظة من هذا المتصفح." : "Impossible de lire le brouillon enregistré dans ce navigateur.");
+      setDraftStatus("readUnavailable");
     }
   }, []);
   const saveDraftLocally = () => {
     const result = saveListingDraft(browserDraftStorage, draft);
     setDraftErrors(result.errors);
     if (result.saved) {
-      setDraftStatus(isAr ? "حُفظت المسودة على هذا الجهاز فقط. لم تُرسل إلى أي خادم." : "Brouillon enregistré uniquement sur cet appareil. Aucune donnée n’a été envoyée à un serveur.");
+      setDraftStatus("saved");
     } else if (result.reason === "unavailable") {
-      setDraftStatus(isAr ? "تعذر الحفظ. قد تكون مساحة التخزين غير متاحة." : "Enregistrement impossible. Le stockage du navigateur est peut-être indisponible.");
+      setDraftStatus("saveUnavailable");
     } else {
       setDraftStatus("");
     }
@@ -71,9 +48,9 @@ export default function Home() {
     if (result.removed) {
       setDraft({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
       setDraftErrors({});
-      setDraftStatus(isAr ? "حُذفت المسودة المحفوظة من هذا الجهاز." : "Le brouillon enregistré a été supprimé de cet appareil.");
+      setDraftStatus("removed");
     } else {
-      setDraftStatus(isAr ? "تعذر حذف المسودة المحفوظة." : "Impossible de supprimer le brouillon enregistré.");
+      setDraftStatus("removeUnavailable");
     }
   };
   const updateDraft = (key: keyof ListingDraftInput, value: string) => setDraft(current => ({ ...current, [key]: value } as ListingDraftInput));
@@ -116,7 +93,7 @@ export default function Home() {
 
       {showDraft && <section className="draft-section section" id="create-draft">
         <div className="section-head"><div><span className="kicker">{isAr ? "خطوة أولى" : "Première étape"}</span><h2>{isAr ? "أنشئ مسودة إعلانك" : "Préparez votre annonce"}</h2><p>{isAr ? "املأ المعلومات الأساسية. لن يُنشر الإعلان الآن." : "Renseignez les informations essentielles. L’annonce ne sera pas publiée."}</p></div></div>
-        <form className="draft-form" onSubmit={event => { event.preventDefault(); const result = validateListingDraft(draft); setDraftErrors(result.errors); setDraftStatus(result.valid ? (isAr ? "المسودة صالحة مبدئياً، لكنها لم تُنشر. يمكنك حفظها على هذا الجهاز من زر الحفظ." : "Votre brouillon est valide, mais il n’est pas publié. Vous pouvez l’enregistrer sur cet appareil avec le bouton prévu.") : ""); }}>
+        <form className="draft-form" onSubmit={event => { event.preventDefault(); const result = validateListingDraft(draft); setDraftErrors(result.errors); setDraftStatus(result.valid ? "validNotPublished" : ""); }}>
           <label>{isAr ? "نوع الإعلان" : "Type d’annonce"}<select value={draft.type} onChange={event => { const type = event.target.value as ListingDraftInput["type"]; updateDraft("type", type); updateDraft("category", type === "job" ? "jobs" : type === "service" ? "services" : "vehicles"); setDraftErrors({}); setDraftStatus(""); }}><option value="product">{isAr ? "بيع منتج" : "Vendre un produit"}</option><option value="service">{isAr ? "عرض خدمة" : "Proposer un service"}</option><option value="job">{isAr ? "عرض عمل" : "Offre d’emploi"}</option></select></label>
           <label>{isAr ? "الفئة" : "Catégorie"}<select value={draft.category} onChange={event => updateDraft("category", event.target.value)}>{availableDraftCategories.map(option => <option key={option.value} value={option.value}>{isAr ? option.ar : option.fr}</option>)}</select>{draftErrors.category && <small className="field-error">{draftErrorMessages[language].category}</small>}</label>
           <label className="draft-wide">{isAr ? "عنوان الإعلان (5 إلى 80 حرفاً)" : "Titre (5 à 80 caractères)"}<input required minLength={5} maxLength={80} value={draft.title} onChange={event => updateDraft("title", event.target.value)} />{draftErrors.title && <small className="field-error">{draftErrorMessages[language].title}</small>}</label>
@@ -126,7 +103,7 @@ export default function Home() {
           {draft.type === "product" && <label>{isAr ? "السعر بالدينار التونسي (اختياري)" : "Prix en TND (facultatif)"}<input inputMode="decimal" value={draft.price ?? ""} onChange={event => updateDraft("price", event.target.value)} placeholder="0,00" />{draftErrors.price && <small className="field-error">{draftErrorMessages[language].price}</small>}</label>}
           {draft.type === "job" && <><label>{isAr ? "نوع العقد" : "Type de contrat"}<select value={draft.contractType || ""} onChange={event => updateDraft("contractType", event.target.value)}><option value="">{isAr ? "اختر نوع العقد" : "Choisir le contrat"}</option><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="Saisonnier">{isAr ? "موسمي" : "Saisonnier"}</option><option value="Stage">{isAr ? "تدريب" : "Stage"}</option><option value="Autre">{isAr ? "آخر" : "Autre"}</option></select>{draftErrors.contractType && <small className="field-error">{draftErrorMessages[language].contractType}</small>}</label><label>{isAr ? "الراتب الأدنى (TND)" : "Salaire minimum (TND)"}<input inputMode="decimal" value={draft.salaryMin ?? ""} onChange={event => updateDraft("salaryMin", event.target.value)} />{draftErrors.salaryMin && <small className="field-error">{draftErrorMessages[language].salaryMin}</small>}</label><label>{isAr ? "الراتب الأقصى (TND)" : "Salaire maximum (TND)"}<input inputMode="decimal" value={draft.salaryMax ?? ""} onChange={event => updateDraft("salaryMax", event.target.value)} />{draftErrors.salaryMax && <small className="field-error">{draftErrorMessages[language].salaryMax}</small>}</label></>}
           <div className="draft-actions draft-wide"><button className="search-btn" type="submit">{isAr ? "تحقق من المسودة" : "Vérifier le brouillon"}</button><button className="draft-save" type="button" onClick={saveDraftLocally}>{isAr ? "حفظ على هذا الجهاز" : "Enregistrer sur cet appareil"}</button><button className="draft-clear" type="button" onClick={clearLocalDraft}>{isAr ? "حذف المسودة المحفوظة" : "Supprimer le brouillon"}</button><span>{isAr ? "الحفظ محلي في هذا المتصفح فقط، ولا يُرسل إلى خادم." : "Enregistré localement dans ce navigateur, sans envoi à un serveur."}</span></div>
-          {draftStatus && <p className="draft-success draft-wide" role="status">{draftStatus}</p>}
+          {draftStatus && <p className="draft-success draft-wide" role="status">{draftStatusMessages[language][draftStatus]}</p>}
         </form>
       </section>}
 
