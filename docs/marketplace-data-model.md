@@ -75,6 +75,22 @@ This is a planned seed list, not yet inserted into a database.
 | `reports` | User reports for scams, prohibited items, misleading content or abuse | Reporter, listing, reason, optional details, moderation status and timestamps. |
 | `listing_moderation_events` | Private moderation history | Listing, moderator, action, reason and timestamp. Not readable by ordinary users. |
 
+### Moderation and report field contract
+
+The `reports` entity should use this minimum field set:
+- `id`, `listing_id`, `reporter_id`: stable identifiers and foreign keys.
+- `reason`: one of `fraud`, `duplicate`, `misleading`, `prohibited`, `spam`, `other`.
+- `details`: optional text, capped at 1000 characters.
+- `evidence_refs`: up to five references to separately stored private evidence; never embed file bytes or public URLs.
+- `status`: `open`, `triaged`, `resolved`, `dismissed`.
+- `assigned_reviewer_id`, `created_at`, `updated_at`, and optional `resolved_at`.
+
+Add a database uniqueness/active-report rule preventing the same reporter from creating duplicate active reports for the same listing and reason. Enforce report submission rate limits at the trusted API boundary as well; an application-level duplicate check alone is not concurrency-safe.
+
+The `listing_moderation_events` entity is append-only and records `id`, `listing_id`, `actor_id`, `actor_role`, `action`, `previous_status`, `next_status`, `reason`, and `created_at`. Ordinary owners must not read or write this history. A moderator action and its audit event must commit atomically.
+
+The canonical listing states and role-based transitions are specified in [marketplace-moderation.md](./marketplace-moderation.md). These constraints are design requirements until implemented and tested in the dedicated Cerca backend.
+
 ### Job-specific details
 
 Use a one-to-one `job_details` table for fields that do not apply to ordinary products: contract type, schedule, salary range, salary period, experience level and application instructions. Keep the main listing title, description, location, owner and moderation lifecycle in `listings`.
