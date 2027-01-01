@@ -98,3 +98,16 @@ test("draft PATCH accepts JSON content type without fragile escaped regex", () =
   assert.ok(draftItemRoute.includes('split(";")[0].trim().toLowerCase()'));
   assert.ok(draftItemRoute.includes('contentType !== "application/json"'));
 });
+
+test("listing persistence drops blank optional attributes but preserves false values", () => {
+  const postRoute = readFile(new URL("../app/api/listings/route.ts", import.meta.url), "utf8");
+  return postRoute.then(source => {
+    assert.ok(source.includes('fieldValue !== "" && fieldValue !== null && fieldValue !== undefined'));
+    assert.ok(source.includes("cleanAttributes(parsed.value.attributes)"));
+  });
+});
+
+test("partial draft PATCH merges supplied attributes with existing attributes", () => {
+  assert.ok(draftItemRoute.includes("{ ...(existing.attributes ?? {}), ...patchAttributes }"));
+  assert.ok(draftItemRoute.includes("attributes: mergedAttributes"));
+});
