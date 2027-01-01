@@ -24,7 +24,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'cerca_app has inherited role memberships; recreate it with SQL before applying this migration';
   END IF;
-END
+END;
 $$;
 
 -- Start from no direct object privileges, then grant only what the current
