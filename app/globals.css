@@ -56,3 +56,10 @@
 .auth-switch a,.auth-home{color:var(--green);font-weight:700;text-decoration:none}
 .auth-home{display:inline-block;margin-top:14px;font-size:12px}
 @media(max-width:520px){.auth-card{margin:28px auto 50px;padding:24px 18px}.auth-card h1{font-size:26px}}
+
+
+.account-listings{margin:24px 0;padding-top:18px;border-top:1px solid #e6e9e5;text-align:right}
+.account-listings h2{font-size:1.15rem;margin:0 0 12px}
+.account-listings ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.account-listings li{display:grid;gap:5px;padding:12px;border:1px solid #e6e9e5;border-radius:12px;background:#fafcf9}
+.account-listings li span,.account-listings li small{font-size:.88rem;color:#647067}
