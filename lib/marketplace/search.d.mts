@@ -16,7 +16,7 @@ export interface MarketplaceCategory {
   subcategories: MarketplaceSubcategory[];
 }
 
-export const categories: MarketplaceCategory[];
+export { categories } from "./taxonomy.mjs";
 export function normalizeSearchText(value: string): string;
 export function searchCategories(
   items: MarketplaceCategory[],
