@@ -6,6 +6,7 @@ import { categoryAttributeDefinitions } from "../lib/marketplace/taxonomy.mjs";
 import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace/listing-draft.mjs";
 import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 import { draftErrorMessages, draftStatusMessages, type DraftStatusKey } from "../lib/marketplace/draft-messages.mjs";
+import { validateListingImages } from "../lib/marketplace/listing-media.mjs";
 
 const draftCategories = categories.map(({ id, ar, fr, type }) => ({ value: id, ar, fr, type }));
 const attributeOptionLabel = (field: { optionLabels?: Record<string, { ar: string; fr: string }> }, value: string, language: "ar" | "fr") => field.optionLabels?.[value]?.[language] ?? value;
@@ -25,6 +26,20 @@ export default function Home() {
   const [draft, setDraft] = useState<ListingDraftInput>({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState<DraftStatusKey | "">("");
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imageError, setImageError] = useState("");
+  const imagePreviews = useMemo(() => selectedImages.map(file => ({ file, url: URL.createObjectURL(file) })), [selectedImages]);
+  useEffect(() => () => imagePreviews.forEach(image => URL.revokeObjectURL(image.url)), [imagePreviews]);
+  const chooseImages = async (files: FileList | null) => {
+    const selected = Array.from(files || []);
+    const result = await validateListingImages(selected);
+    if (!result.valid) {
+      setImageError(result.reason || "invalid_image");
+      return;
+    }
+    setSelectedImages(selected);
+    setImageError("");
+  };
   useEffect(() => {
     const result = loadListingDraft(browserDraftStorage);
     if (result.status === "restored" && result.draft) {
@@ -110,6 +125,7 @@ export default function Home() {
           })}
           <label className="draft-wide">{isAr ? "عنوان الإعلان (5 إلى 80 حرفاً)" : "Titre (5 à 80 caractères)"}<input required minLength={5} maxLength={80} value={draft.title} onChange={event => updateDraft("title", event.target.value)} />{draftErrors.title && <small className="field-error">{draftErrorMessages[language].title}</small>}</label>
           <label className="draft-wide">{isAr ? "الوصف (20 إلى 5000 حرف)" : "Description (20 à 5000 caractères)"}<textarea required minLength={20} maxLength={5000} rows={4} value={draft.description} onChange={event => updateDraft("description", event.target.value)} />{draftErrors.description && <small className="field-error">{draftErrorMessages[language].description}</small>}</label>
+          <label className="draft-wide image-picker">{isAr ? "صور الإعلان (حتى 8 صور، 5 ميغابايت للصورة)" : "Photos (8 maximum, 5 Mo par image)"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { void chooseImages(event.target.files); event.currentTarget.value = ""; }} /><small>{isAr ? "معاينة محلية فقط حالياً؛ الصور لا تُرفع إلى الموقع ولا تُحفظ مع المسودة." : "Aperçu local uniquement : les photos ne sont ni envoyées au site ni enregistrées dans le brouillon."}</small>{imageError && <small className="field-error">{isAr ? "تعذر قبول الصور. استخدم JPEG أو PNG أو WebP، وتأكد من الحجم وعدد الصور." : "Photos refusées. Utilisez JPEG, PNG ou WebP et vérifiez le nombre et la taille."}</small>}{imagePreviews.length > 0 && <div className="image-preview-grid">{imagePreviews.map((image,index) => <div className="image-preview" key={image.url}><img src={image.url} alt={isAr ? `معاينة الصورة ${index+1}` : `Aperçu ${index+1}`} /><button type="button" onClick={() => setSelectedImages(current => current.filter((_,i) => i !== index))}>{isAr ? "حذف" : "Retirer"}</button></div>)}</div>}</label>
           <label>{isAr ? "الولاية" : "Gouvernorat"}<select value={draft.governorate} onChange={event => updateDraft("governorate", event.target.value)}>{governorateNames.map(([value, ar, fr]) => <option key={value} value={value}>{isAr ? ar : fr}</option>)}</select>{draftErrors.governorate && <small className="field-error">{draftErrorMessages[language].governorate}</small>}</label>
           <label>{isAr ? "المدينة (اختياري)" : "Ville (facultatif)"}<input maxLength={80} value={draft.city || ""} onChange={event => updateDraft("city", event.target.value)} />{draftErrors.city && <small className="field-error">{draftErrorMessages[language].city}</small>}</label>
           {draft.type === "product" && <label>{isAr ? "السعر بالدينار التونسي (اختياري)" : "Prix en TND (facultatif)"}<input inputMode="decimal" value={draft.price ?? ""} onChange={event => updateDraft("price", event.target.value)} placeholder="0,00" />{draftErrors.price && <small className="field-error">{draftErrorMessages[language].price}</small>}</label>}
