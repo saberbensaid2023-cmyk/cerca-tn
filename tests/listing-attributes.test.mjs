@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateListingDraft } from "../lib/marketplace/listing-draft.mjs";
+import { categoryAttributeDefinitions } from "../lib/marketplace/taxonomy.mjs";
+
+const base = {
+  type: "product",
+  category: "vehicles",
+  title: "Voiture économique à vendre",
+  description: "Voiture en bon état, entretien suivi et papiers disponibles.",
+  governorate: "medenine",
+  price: "18500"
+};
+
+test("category fields are defined as extensible taxonomy data", () => {
+  assert.ok(categoryAttributeDefinitions.vehicles.some((field) => field.key === "mileage_km"));
+  assert.ok(categoryAttributeDefinitions["real-estate"].some((field) => field.key === "area_m2"));
+  assert.ok(categoryAttributeDefinitions.electronics.some((field) => field.key === "storage_gb"));
+});
+
+test("validates category-specific numeric and select attributes", () => {
+  const result = validateListingDraft({
+    ...base,
+    attributes: { year: 2018, mileage_km: 85000, fuel: "diesel" }
+  });
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.errors, {});
+});
+
+test("rejects unknown attributes and values outside the category schema", () => {
+  const result = validateListingDraft({
+    ...base,
+    attributes: { year: 1800, fuel: "nuclear", random_field: "unexpected" }
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors["attributes.year"]);
+  assert.ok(result.errors["attributes.fuel"]);
+  assert.ok(result.errors["attributes.random_field"]);
+});
+
+test("rejects malformed attribute payloads without throwing", () => {
+  assert.equal(validateListingDraft({ ...base, attributes: [] }).valid, false);
+  assert.equal(validateListingDraft({ ...base, attributes: "not-an-object" }).valid, false);
+});
+
+test("does not accept another category's fields", () => {
+  const result = validateListingDraft({
+    ...base,
+    attributes: { area_m2: 120 }
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors["attributes.area_m2"]);
+});
