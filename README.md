@@ -61,4 +61,4 @@ npm run build
 
 ## Moderation queue work in progress
 
-An owner-only endpoint has been added to move a private draft into `pending_review`. Its production database policy is migration `0007_allow_owner_listing_submission.sql`; that migration is committed but not yet applied to Neon production, so submission is not enabled in the live UI. The endpoint does not publish listings. Do not apply it until the migration is reviewed and then verified with owner and cross-account tests.
+An owner-only endpoint has been added to move a private draft into `pending_review`. Its production database policy is migration `0007_allow_owner_listing_submission.sql`; that migration is committed but not yet applied to Neon production, so submission remains disabled in the live UI. The account page contains a feature-flagged submission control; it stays disabled unless `NEXT_PUBLIC_LISTING_SUBMISSION_ENABLED=true` is set after migration application and verification. The endpoint does not publish listings. Do not apply it until the migration is reviewed and then verified with owner and cross-account tests.
