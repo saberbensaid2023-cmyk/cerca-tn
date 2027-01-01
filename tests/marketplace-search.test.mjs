@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { categories, normalizeSearchText, searchCategories } from "../lib/marketplace/search.mjs";
+import { categoryAliases } from "../lib/marketplace/taxonomy.mjs";
 
 const slugsFor = (query) => searchCategories(categories, query).map((category) => category.ar);
 
@@ -198,4 +199,12 @@ test("matches Arabic searches with common alef spelling variants", () => {
 
 test("does not use fuzzy matching for very short words", () => {
   assert.deepEqual(slugsFor("xyz"), []);
+});
+
+
+test("search uses aliases from the standalone taxonomy registry", () => {
+  assert.ok(categoryAliases.vehicles.includes("كرهبة"));
+  assert.ok(slugsFor("كرهبة").includes("سيارات"));
+  assert.ok(categoryAliases.agriculture.includes("tracteur"));
+  assert.ok(slugsFor("tracteur").includes("فلاحة ومعدات"));
 });
