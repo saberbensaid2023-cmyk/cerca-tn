@@ -1,4 +1,5 @@
 export interface MarketplaceSubcategory {
+  id: string;
   ar: string;
   fr: string;
 }
