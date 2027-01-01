@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const roleMigration = await readFile(new URL("../db/migrations/0006_create_app_role.sql", import.meta.url), "utf8");
 
 test("application database role cannot bypass RLS or inherit elevated role privileges", () => {
-  assert.match(roleMigration, /CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS/);
+  assert.ok(roleMigration.includes("DO $"));\n  assert.match(roleMigration, /CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS/);
   assert.match(roleMigration, /ALTER ROLE cerca_app WITH LOGIN NOINHERIT NOBYPASSRLS/);
   assert.match(roleMigration, /FOR member_role IN[\s\S]*REVOKE %I FROM cerca_app/);
   assert.match(roleMigration, /NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION/);
