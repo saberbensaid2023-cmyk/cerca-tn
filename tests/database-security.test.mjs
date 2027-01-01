@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../db/migrations/0004_force_owner_scoped_rls.sql", import.meta.url), "utf8");
-const attributes = await readFile(new URL("../db/migrations/0005_seed_category_attributes.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../db/migrations/0005_force_owner_scoped_rls.sql", import.meta.url), "utf8");
+const attributes = await readFile(new URL("../db/migrations/0004_seed_category_attributes.sql", import.meta.url), "utf8");
 const route = await readFile(new URL("../app/api/listings/route.ts", import.meta.url), "utf8");
 const searchRoute = await readFile(new URL("../app/api/search/route.ts", import.meta.url), "utf8");
 
