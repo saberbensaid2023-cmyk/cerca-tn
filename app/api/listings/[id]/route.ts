@@ -44,7 +44,7 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: Context) {
   if (!sameOrigin(request)) return json(403, { error: "same_origin_request_required" });
-  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") || "")) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) {
     return json(415, { error: "content_type_must_be_json" });
   }
 
