@@ -90,3 +90,24 @@ test("finds a parent category from a French subcategory without accents", () => 
   assert.ok(slugsFor("pieces detachees").includes("سيارات"));
   assert.ok(slugsFor("locations de vacances").includes("عقارات"));
 });
+
+
+test("requires listing type and category to agree", () => {
+  assert.ok(validateListingDraft({ ...validProductDraft, type: "job", category: "vehicles", contractType: "CDI" }).errors.category);
+  assert.ok(validateListingDraft({ ...validProductDraft, type: "service", category: "jobs" }).errors.category);
+  assert.ok(validateListingDraft({ ...validProductDraft, type: "product", category: "services" }).errors.category);
+  assert.equal(validateListingDraft({ ...validProductDraft, type: "service", category: "services" }).valid, true);
+});
+
+test("rejects malformed or whitespace-only monetary values", () => {
+  assert.ok(validateListingDraft({ ...validProductDraft, price: " " }).errors.price);
+  assert.ok(validateListingDraft({ ...validProductDraft, price: "0x10" }).errors.price);
+  assert.ok(validateListingDraft({ ...validProductDraft, price: "-0.01" }).errors.price);
+  const job = validateListingDraft({ ...validProductDraft, type: "job", category: "jobs", contractType: "CDD", salaryMin: "  " });
+  assert.ok(job.errors.salaryMin);
+});
+
+test("accepts zero and decimal TND amounts", () => {
+  assert.equal(validateListingDraft({ ...validProductDraft, price: "0" }).valid, true);
+  assert.equal(validateListingDraft({ ...validProductDraft, price: "125.50" }).valid, true);
+});
