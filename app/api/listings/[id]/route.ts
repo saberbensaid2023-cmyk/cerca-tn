@@ -1,6 +1,6 @@
 import { getAuth } from "../../../../lib/auth/server";
 import { getDatabase } from "../../../../lib/db/server";
-import { validateListingDraft } from "../../../../lib/marketplace/listing-draft.mjs";
+import { validateListingDraft, type ListingDraftInput } from "../../../../lib/marketplace/listing-draft.mjs";
 import { readBoundedJsonObject } from "../../../../lib/security/bounded-json.mjs";
 
 export const runtime = "nodejs";
@@ -122,7 +122,7 @@ export async function PATCH(request: Request, context: Context) {
       salaryMax: existing.salaryMax ?? "",
       ...parsed.value,
       attributes: mergedAttributes
-    }) as Record<string, unknown>;
+    }) as ListingDraftInput;
     const validation = validateListingDraft(input);
     if (!validation.valid) return json(422, { error: "validation_failed", fields: validation.errors });
 
