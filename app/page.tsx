@@ -28,10 +28,15 @@ export default function Home() {
   const [draftStatus, setDraftStatus] = useState<DraftStatusKey | "">("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imageError, setImageError] = useState("");
-  const imagePreviews = useMemo(() => selectedImages.map(file => ({ file, url: URL.createObjectURL(file) })), [selectedImages]);
-  useEffect(() => () => imagePreviews.forEach(image => URL.revokeObjectURL(image.url)), [imagePreviews]);
+  const [imagePreviews, setImagePreviews] = useState<Array<{ file: File; url: string }>>([]);
+  useEffect(() => {
+    const previews = selectedImages.map(file => ({ file, url: URL.createObjectURL(file) }));
+    setImagePreviews(previews);
+    return () => previews.forEach(image => URL.revokeObjectURL(image.url));
+  }, [selectedImages]);
   const chooseImages = async (files: FileList | null) => {
-    const selected = [...selectedImages, ...Array.from(files || [])];
+    const additions = Array.from(files || []);
+    const selected = [...selectedImages, ...additions];
     const result = await validateListingImages(selected);
     if (!result.valid) {
       setImageError(result.reason || "invalid_image");
@@ -65,6 +70,8 @@ export default function Home() {
     if (result.removed) {
       setDraft({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
       setDraftErrors({});
+      setSelectedImages([]);
+      setImageError("");
       setDraftStatus("removed");
     } else {
       setDraftStatus("removeUnavailable");
