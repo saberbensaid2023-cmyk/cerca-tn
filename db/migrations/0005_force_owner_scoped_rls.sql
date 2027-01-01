@@ -147,7 +147,7 @@ CREATE POLICY listing_images_owner_draft_write ON public.listing_images
     owner_id = NULLIF(current_setting('app.current_user_id', true), '')
     AND EXISTS (
       SELECT 1 FROM public.listings l
-      WHERE l.id = listing_id AND l.owner_id = owner_id AND l.status = 'draft'
+      WHERE l.id = listing_id AND l.owner_id = listing_images.owner_id AND l.status = 'draft'
     )
   );
 
