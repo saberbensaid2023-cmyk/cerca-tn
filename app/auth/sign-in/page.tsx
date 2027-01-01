@@ -43,6 +43,7 @@ export default function SignInPage() {
           <label>{ar ? "كلمة المرور" : "Mot de passe"}
             <input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
           </label>
+          <p className="auth-switch"><Link href="/auth/forgot-password">{ar ? "نسيت كلمة المرور؟" : "Mot de passe oublié ?"}</Link></p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="search-btn auth-submit" type="submit" disabled={busy}>{busy ? (ar ? "جارٍ الدخول..." : "Connexion...") : (ar ? "دخول" : "Se connecter")}</button>
         </form>
