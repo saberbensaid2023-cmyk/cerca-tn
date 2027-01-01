@@ -6,6 +6,23 @@ This document defines the first production data model for the Tunisia-wide marke
 
 The data model must support individuals, shops, companies, service providers, and job publishers without making the platform a single-owner shop.
 
+## Extensible taxonomy (important)
+
+The category catalogue is open-ended. The initial categories are only a launch seed, never a permanent limit. New domains, nested categories and subcategories must be addable as data without changing listing, search, moderation or page components.
+
+Use stable IDs/slugs independent of translated labels. Store Arabic and French labels separately; adding another interface language must not require changing category IDs. Categories need parent-child relationships, active/draft status, display order and optional aliases/synonyms.
+
+Do not encode category-specific fields as columns on the main listings table. Use a metadata-driven field definition and value model:
+
+| Entity | Purpose | Important fields and rules |
+|---|---|---|
+| `category_attributes` | Defines the fields shown for a category | Category FK, stable key, localized labels, input type (text, number, boolean, select, date), required flag, validation rules, localized options, filterable/searchable flags, sort order and schema version. |
+| `listing_attribute_values` | Stores values entered for a listing | Listing FK, attribute FK/key, typed value or validated JSON value. Enforce that the attribute belongs to the listing's category or an inherited parent category. |
+
+Field definitions must support inheritance from parent categories and category-specific overrides. A new domain should be created by adding category and attribute records, not by adding a new database column or a new conditional branch to the frontend. Validate values on the server against the active field definition; never trust browser validation alone. Preserve the field schema version used when a listing was submitted so later taxonomy edits do not silently corrupt existing ads.
+
+A category may optionally use a broad listing kind such as product, service or job to select shared baseline behavior. That kind must not restrict the number or depth of categories, and category-specific attributes must remain extensible beyond those three initial kinds.
+
 ## Core entities
 
 | Entity | Purpose | Important fields and rules |
@@ -51,8 +68,8 @@ This is a planned seed list, not yet inserted into a database.
 
 | Entity | Purpose | Important fields and rules |
 |---|---|---|
-| `categories` | Hierarchical categories | Stable slug, Arabic/French labels, optional parent category, active flag, sort order. |
-| `listings` | Main marketplace object | Owner, category, listing type (product/service/job), title, description, price in TND when relevant, condition when relevant, governorate, optional city text, moderation status, timestamps and expiry. |
+| `categories` | Hierarchical categories | Stable slug, Arabic/French labels, optional parent category, active flag, sort order. This catalogue must remain open to unlimited additions. |
+| `listings` | Main marketplace object | Owner, category, broad listing kind (product/service/job where relevant), title, description, price in TND when relevant, condition when relevant, governorate, optional city text, moderation status, taxonomy schema version, timestamps and expiry. |
 | `listing_images` | Image metadata for a listing | Listing FK, owner, private Storage object path, order, dimensions and moderation state. Never store service-role credentials or trust a client-supplied public URL. |
 | `favorites` | Saved listings | Composite unique key of user and listing. |
 | `reports` | User reports for scams, prohibited items, misleading content or abuse | Reporter, listing, reason, optional details, moderation status and timestamps. |
@@ -71,7 +88,7 @@ Use a one-to-one `job_details` table for fields that do not apply to ordinary pr
 - `rejected`: rejected by moderation; visible only to the owner and moderators.
 - `archived`: no longer active.
 
-A normal user must never be able to set a listing directly to `published`. Publication is a trusted moderation action.
+A normal user must never be able to set a listing directly to `published`.
 
 ## Access and privacy rules
 
@@ -85,6 +102,8 @@ A normal user must never be able to set a listing directly to `published`. Publi
 8. Moderation events and internal risk signals belong in a private schema or tightly restricted tables.
 9. Do not use editable user metadata as an authorization source. Do not expose a service-role or secret key in browser code.
 10. Storage access must be governed by policies on `storage.objects`. Prefer private uploads and permit public reads only for images attached to published listings. Upload paths must be scoped to the authenticated owner.
+11. Category and attribute definitions may be publicly readable when active, but only authorized administrators may create, edit, deactivate or reorder them.
+12. Attribute values must be validated server-side against the current category schema and must not permit users to inject arbitrary keys or oversized JSON payloads.
 
 ## Search and location
 
@@ -92,6 +111,7 @@ A normal user must never be able to set a listing directly to `published`. Publi
 - Add typo-tolerant search only after measuring real query patterns.
 - Filter by governorate first; city is an optional refinement.
 - Index public listing status, category, governorate, creation/expiry timestamps and search vectors.
+- Make filter generation read the category's active attribute definitions; do not hardcode a fixed list of category filters.
 - Never claim a result count until it comes from the database.
 
 ## Abuse and operational safeguards
