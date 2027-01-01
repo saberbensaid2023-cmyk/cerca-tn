@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { categories, searchCategories } from "../lib/marketplace/search.mjs";
 import { validateListingDraft, type ListingDraftInput } from "../lib/marketplace/listing-draft.mjs";
+import { loadListingDraft, removeListingDraft, saveListingDraft } from "../lib/marketplace/draft-storage.mjs";
 
 const draftCategories = [{ value: "vehicles", ar: "سيارات", fr: "Véhicules", type: "product" }, { value: "real-estate", ar: "عقارات", fr: "Immobilier", type: "product" }, { value: "electronics", ar: "هواتف وإلكترونيات", fr: "Téléphones et high-tech", type: "product" }, { value: "home-furniture", ar: "منزل وأثاث", fr: "Maison et meubles", type: "product" }, { value: "services", ar: "خدمات وحرف", fr: "Services et artisanat", type: "service" }, { value: "jobs", ar: "وظائف", fr: "Emploi", type: "job" }, { value: "fashion", ar: "ملابس وإكسسوارات", fr: "Mode et accessoires", type: "product" }, { value: "agriculture", ar: "فلاحة ومعدات", fr: "Agriculture et matériel", type: "product" }];
 const governorateNames = [["tunis","تونس","Tunis"],["ariana","أريانة","Ariana"],["ben-arous","بن عروس","Ben Arous"],["manouba","منوبة","La Manouba"],["nabeul","نابل","Nabeul"],["zaghouan","زغوان","Zaghouan"],["bizerte","بنزرت","Bizerte"],["beja","باجة","Béja"],["jendouba","جندوبة","Jendouba"],["kef","الكاف","Le Kef"],["siliana","سليانة","Siliana"],["sousse","سوسة","Sousse"],["monastir","المنستير","Monastir"],["mahdia","المهدية","Mahdia"],["sfax","صفاقس","Sfax"],["kairouan","القيروان","Kairouan"],["kasserine","القصرين","Kasserine"],["sidi-bouzid","سيدي بوزيد","Sidi Bouzid"],["gabes","قابس","Gabès"],["medenine","مدنين","Médenine"],["tataouine","تطاوين","Tataouine"],["gafsa","قفصة","Gafsa"],["tozeur","توزر","Tozeur"],["kebili","قبلي","Kébili"]] as const;
@@ -16,40 +17,32 @@ export default function Home() {
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState("");
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("cerca:list-draft:v1");
-      if (!saved) return;
-      const parsed = JSON.parse(saved);
-      const result = validateListingDraft(parsed);
-      if (result.valid) {
-        setDraft(parsed);
-        setDraftStatus(language === "ar" ? "استعدنا مسودتك المحفوظة على هذا الجهاز." : "Votre brouillon enregistré sur cet appareil a été restauré.");
-      }
-    } catch {
-      setDraftStatus(language === "ar" ? "تعذر استعادة المسودة المحفوظة." : "Impossible de restaurer le brouillon enregistré.");
+    const result = loadListingDraft(window.localStorage);
+    if (result.status === "restored" && result.draft) {
+      setDraft(result.draft);
+      setDraftStatus("استعدنا مسودتك المحفوظة على هذا الجهاز.");
+    } else if (result.status === "unavailable") {
+      setDraftStatus("تعذر قراءة المسودة المحفوظة من هذا المتصفح.");
     }
   }, []);
   const saveDraftLocally = () => {
-    const result = validateListingDraft(draft);
+    const result = saveListingDraft(window.localStorage, draft);
     setDraftErrors(result.errors);
-    if (!result.valid) {
-      setDraftStatus("");
-      return;
-    }
-    try {
-      window.localStorage.setItem("cerca:list-draft:v1", JSON.stringify(draft));
+    if (result.saved) {
       setDraftStatus(isAr ? "حُفظت المسودة على هذا الجهاز فقط. لم تُرسل إلى أي خادم." : "Brouillon enregistré uniquement sur cet appareil. Aucune donnée n’a été envoyée à un serveur.");
-    } catch {
+    } else if (result.reason === "unavailable") {
       setDraftStatus(isAr ? "تعذر الحفظ. قد تكون مساحة التخزين غير متاحة." : "Enregistrement impossible. Le stockage du navigateur est peut-être indisponible.");
+    } else {
+      setDraftStatus("");
     }
   };
   const clearLocalDraft = () => {
-    try {
-      window.localStorage.removeItem("cerca:list-draft:v1");
+    const result = removeListingDraft(window.localStorage);
+    if (result.removed) {
       setDraft({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
       setDraftErrors({});
       setDraftStatus(isAr ? "حُذفت المسودة المحفوظة من هذا الجهاز." : "Le brouillon enregistré a été supprimé de cet appareil.");
-    } catch {
+    } else {
       setDraftStatus(isAr ? "تعذر حذف المسودة المحفوظة." : "Impossible de supprimer le brouillon enregistré.");
     }
   };
