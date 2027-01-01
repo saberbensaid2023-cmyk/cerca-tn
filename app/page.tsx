@@ -31,7 +31,7 @@ export default function Home() {
   const imagePreviews = useMemo(() => selectedImages.map(file => ({ file, url: URL.createObjectURL(file) })), [selectedImages]);
   useEffect(() => () => imagePreviews.forEach(image => URL.revokeObjectURL(image.url)), [imagePreviews]);
   const chooseImages = async (files: FileList | null) => {
-    const selected = Array.from(files || []);
+    const selected = [...selectedImages, ...Array.from(files || [])];
     const result = await validateListingImages(selected);
     if (!result.valid) {
       setImageError(result.reason || "invalid_image");
