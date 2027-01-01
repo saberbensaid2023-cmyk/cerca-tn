@@ -19,3 +19,9 @@ test("application role receives only the table grants needed by current routes",
   assert.doesNotMatch(roleMigration, /GRANT ALL PRIVILEGES ON ALL TABLES/i);
   assert.doesNotMatch(roleMigration, /PASSWORD\s*['"]/i);
 });
+
+test("server database adapter refuses privileged database users", async () => {
+  const adapter = await readFile(new URL("../lib/db/server.ts", import.meta.url), "utf8");
+  assert.match(adapter, /decodeURIComponent\(parsed\.username\) !== "cerca_app"/);
+  assert.match(adapter, /must use the dedicated cerca_app role/);
+});
