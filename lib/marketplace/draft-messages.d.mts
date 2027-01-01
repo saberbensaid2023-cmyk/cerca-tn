@@ -6,6 +6,7 @@ export type DraftStatusKey =
   | "removed"
   | "removeUnavailable"
   | "validNotPublished"
+  | "signInRequired"
   | "serverUnavailable";
 
 type DraftErrorField =
