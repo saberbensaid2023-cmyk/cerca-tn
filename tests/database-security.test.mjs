@@ -111,3 +111,8 @@ test("partial draft PATCH merges supplied attributes with existing attributes", 
   assert.ok(draftItemRoute.includes("{ ...(existing.attributes ?? {}), ...patchAttributes }"));
   assert.ok(draftItemRoute.includes("attributes: mergedAttributes"));
 });
+
+test("changing listing category does not carry incompatible old attributes into validation", () => {
+  assert.ok(draftItemRoute.includes("const categoryChanged = parsed.value.category !== undefined"));
+  assert.ok(draftItemRoute.includes("const baseAttributes = categoryChanged ? {}"));
+});
