@@ -64,8 +64,9 @@ Use standard PostgreSQL types, SQL migrations and `pg_dump`-compatible schema/da
 - Region: AWS Europe Central 1 (Frankfurt).
 - Compute: Free plan, 0.25–2 CU autoscaling.
 - Database migration `0001_marketplace_core.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported 19 successful statements, including 24 governorates and COMMIT.
-- Database migration `0002_seed_marketplace_categories.sql`: prepared in GitHub, not yet applied; it seeds the 12 current top-level marketplace categories.
-- Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains; application-side Better Auth integration is not implemented.
+- Database migration `0002_seed_marketplace_categories.sql`: applied successfully by the user in Neon SQL Editor on 2027-01-01; Neon reported `INSERT 12` and `COMMIT`.
+- Database migration `0003_align_identity_ids_with_neon_auth.sql`: prepared in GitHub, not yet applied. It changes application user-ID columns from UUID to text to match Better Auth's opaque string IDs; existing UUID values are preserved as text.
+- Better Auth: Neon settings page shows Auth URL/JWKS URL and the user added `https://cerca-tn.onrender.com` to trusted domains; application-side SDK integration is not implemented. Neon’s current Next.js quickstart uses `@neon/auth` (not the deprecated `@neondatabase/auth`) and requires `NEON_AUTH_BASE_URL` plus a 32+ character `NEON_AUTH_COOKIE_SECRET`.
 - Object Storage: not provisioned.
 - Listing persistence: not implemented; the current validation endpoint explicitly returns `validated_not_saved`.
 - Render deployment: live at https://cerca-tn.onrender.com on the Free plan; no database credentials are configured in Render.
