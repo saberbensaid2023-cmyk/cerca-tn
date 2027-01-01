@@ -27,7 +27,7 @@ A category may optionally use a broad listing kind such as product, service or j
 
 | Entity | Purpose | Important fields and rules |
 |---|---|---|
-| `profiles` | Public profile metadata linked 1:1 to Supabase Auth | `id = auth.users.id`, display name, avatar path, preferred language, created timestamp. Phone/email are private and must not be exposed in public profile reads. |
+| `profiles` | Public profile metadata linked 1:1 to Neon Managed Better Auth | `id = neon_auth.user.id` (verified server-side), display name, avatar path, preferred language, created timestamp. Phone/email are private and must not be exposed in public profile reads. |
 | `governorates` | Fixed Tunisia-wide location catalogue | Stable slug, Arabic/French names, sort order. Seed all 24 governorates; do not infer location from browser IP. |
 | `cities` | Cities/localities within a governorate | Stable slug, localized names, FK to governorate. Allow a listing to select a governorate even when its city is not in the catalogue yet. |
 
@@ -143,9 +143,9 @@ A normal user must never be able to set a listing directly to `published`.
 
 ## Implementation order
 
-1. Create a dedicated Cerca Supabase project after confirming the organization and any quoted cost. Never reuse the unrelated AgroDías project.
-2. Apply the schema and RLS policies; inspect them with Supabase security checks and test as anonymous, owner and moderator identities.
-3. Add cookie-based SSR authentication using `@supabase/ssr`; verify server identity with `getClaims()`, not by trusting cookie contents or `getSession()` in server authorization.
+1. Create a dedicated Cerca project on Neon's Free plan only. Never reuse the unrelated AgroDías project or its database.
+2. Apply the schema and RLS policies; inspect them with Neon security checks and test as anonymous, owner and moderator identities.
+3. Enable Neon Managed Better Auth and integrate its Next.js 16 SDK. Verify sessions on the server and derive every owner ID from the verified session; never trust browser-supplied identity or roles.
 4. Implement profiles and listing drafts.
 5. Add private image uploads and moderation.
 6. Publish listings and enable database-backed search and governorate filtering.
