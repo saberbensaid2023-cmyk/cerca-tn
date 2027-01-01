@@ -15,6 +15,44 @@ export default function Home() {
   const [draft, setDraft] = useState<ListingDraftInput>({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState("");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("cerca:list-draft:v1");
+      if (!saved) return;
+      const parsed = JSON.parse(saved);
+      const result = validateListingDraft(parsed);
+      if (result.valid) {
+        setDraft(parsed);
+        setDraftStatus(language === "ar" ? "استعدنا مسودتك المحفوظة على هذا الجهاز." : "Votre brouillon enregistré sur cet appareil a été restauré.");
+      }
+    } catch {
+      setDraftStatus(language === "ar" ? "تعذر استعادة المسودة المحفوظة." : "Impossible de restaurer le brouillon enregistré.");
+    }
+  }, []);
+  const saveDraftLocally = () => {
+    const result = validateListingDraft(draft);
+    setDraftErrors(result.errors);
+    if (!result.valid) {
+      setDraftStatus("");
+      return;
+    }
+    try {
+      window.localStorage.setItem("cerca:list-draft:v1", JSON.stringify(draft));
+      setDraftStatus(isAr ? "حُفظت المسودة على هذا الجهاز فقط. لم تُرسل إلى أي خادم." : "Brouillon enregistré uniquement sur cet appareil. Aucune donnée n’a été envoyée à un serveur.");
+    } catch {
+      setDraftStatus(isAr ? "تعذر الحفظ. قد تكون مساحة التخزين غير متاحة." : "Enregistrement impossible. Le stockage du navigateur est peut-être indisponible.");
+    }
+  };
+  const clearLocalDraft = () => {
+    try {
+      window.localStorage.removeItem("cerca:list-draft:v1");
+      setDraft({ type: "product", category: "vehicles", title: "", description: "", governorate: "tunis" });
+      setDraftErrors({});
+      setDraftStatus(isAr ? "حُذفت المسودة المحفوظة من هذا الجهاز." : "Le brouillon enregistré a été supprimé de cet appareil.");
+    } catch {
+      setDraftStatus(isAr ? "تعذر حذف المسودة المحفوظة." : "Impossible de supprimer le brouillon enregistré.");
+    }
+  };
   const updateDraft = (key: keyof ListingDraftInput, value: string) => setDraft(current => ({ ...current, [key]: value } as ListingDraftInput));
   const availableDraftCategories = draftCategories.filter(option => option.type === draft.type);
   const isAr = language === "ar";
@@ -64,7 +102,7 @@ export default function Home() {
           <label>{isAr ? "المدينة (اختياري)" : "Ville (facultatif)"}<input maxLength={80} value={draft.city || ""} onChange={event => updateDraft("city", event.target.value)} />{draftErrors.city && <small className="field-error">{draftErrors.city}</small>}</label>
           {draft.type === "product" && <label>{isAr ? "السعر بالدينار التونسي (اختياري)" : "Prix en TND (facultatif)"}<input inputMode="decimal" value={draft.price ?? ""} onChange={event => updateDraft("price", event.target.value)} placeholder="0,00" />{draftErrors.price && <small className="field-error">{draftErrors.price}</small>}</label>}
           {draft.type === "job" && <><label>{isAr ? "نوع العقد" : "Type de contrat"}<select value={draft.contractType || ""} onChange={event => updateDraft("contractType", event.target.value)}><option value="">{isAr ? "اختر نوع العقد" : "Choisir le contrat"}</option><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="Saisonnier">{isAr ? "موسمي" : "Saisonnier"}</option><option value="Stage">{isAr ? "تدريب" : "Stage"}</option><option value="Autre">{isAr ? "آخر" : "Autre"}</option></select>{draftErrors.contractType && <small className="field-error">{draftErrors.contractType}</small>}</label><label>{isAr ? "الراتب الأدنى (TND)" : "Salaire minimum (TND)"}<input inputMode="decimal" value={draft.salaryMin ?? ""} onChange={event => updateDraft("salaryMin", event.target.value)} />{draftErrors.salaryMin && <small className="field-error">{draftErrors.salaryMin}</small>}</label><label>{isAr ? "الراتب الأقصى (TND)" : "Salaire maximum (TND)"}<input inputMode="decimal" value={draft.salaryMax ?? ""} onChange={event => updateDraft("salaryMax", event.target.value)} />{draftErrors.salaryMax && <small className="field-error">{draftErrors.salaryMax}</small>}</label></>}
-          <div className="draft-actions draft-wide"><button className="search-btn" type="submit">{isAr ? "تحقق من المسودة" : "Vérifier le brouillon"}</button><span>{isAr ? "لا يتم إرسال أي بيانات إلى خادم." : "Aucune donnée n’est envoyée à un serveur."}</span></div>
+          <div className="draft-actions draft-wide"><button className="search-btn" type="submit">{isAr ? "تحقق من المسودة" : "Vérifier le brouillon"}</button><button className="draft-save" type="button" onClick={saveDraftLocally}>{isAr ? "حفظ على هذا الجهاز" : "Enregistrer sur cet appareil"}</button><button className="draft-clear" type="button" onClick={clearLocalDraft}>{isAr ? "حذف المسودة المحفوظة" : "Supprimer le brouillon"}</button><span>{isAr ? "الحفظ محلي في هذا المتصفح فقط، ولا يُرسل إلى خادم." : "Enregistré localement dans ce navigateur, sans envoi à un serveur."}</span></div>
           {draftStatus && <p className="draft-success draft-wide" role="status">{draftStatus}</p>}
         </form>
       </section>}
