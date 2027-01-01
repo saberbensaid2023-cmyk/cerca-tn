@@ -6,21 +6,21 @@
 
 This repository currently contains the first responsive frontend scaffold:
 - Arabic-first RTL landing page with an Arabic/French language switch.
-- Arabic/French category discovery with a small curated synonym list that includes common Tunisian Arabic terms. This filters the eight local category definitions only; it does not search listings.
+- Arabic/French category discovery with a small curated synonym list that includes common Tunisian Arabic terms. This filters the 12 local category definitions only; it does not search listings.
 - Responsive search field for category discovery; no location selector is currently exposed because location filtering is not implemented.
-- Initial categories for vehicles, property, electronics, home, services, jobs, fashion, and agriculture.
+- The 12 current top-level categories cover vehicles, property, electronics, home and furniture, services, jobs, fashion, agriculture, pets, sports and leisure, babies and children, and professional equipment.
 - Responsive layout for desktop and mobile.
 - Document language and text direction update when the user switches languages.
 
 ## Important limitations
 
-This is an early frontend foundation, not a live marketplace. The production framework is Next.js 16.5.3; CI runs a production build and reports npm audit findings. The following are **not implemented or connected**:
+This is an early frontend foundation, not a live marketplace. The Render service is configured on its free plan, but a configured service does not mean every latest GitHub commit is deployed or that marketplace workflows are live. The production framework is Next.js 16.5.3; CI runs a production build and reports npm audit findings. The following are **not implemented or connected**:
 - User registration, login, and account management.
 - Real listings, listing creation, editing, and deletion.
 - Database, image storage, and messaging.
 - Search backend, location filtering, and AI features.
 - Moderation, reporting, and anti-fraud workflows.
-- Production hosting and domain configuration.
+- A Render web service and the default `onrender.com` address are configured; a custom domain is not documented as connected.
 
 The login and publish controls are placeholders. Category discovery runs locally in the browser, but there is no listing search. Do not treat them as working marketplace services.
 
