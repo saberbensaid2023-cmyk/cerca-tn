@@ -1,3 +1,8 @@
+export interface MarketplaceSubcategory {
+  ar: string;
+  fr: string;
+}
+
 export interface MarketplaceCategory {
   icon: string;
   ar: string;
@@ -5,6 +10,7 @@ export interface MarketplaceCategory {
   countAr: string;
   countFr: string;
   keywords: string[];
+  subcategories: MarketplaceSubcategory[];
 }
 
 export const categories: MarketplaceCategory[];
