@@ -7,7 +7,7 @@ const roleMigration = await readFile(new URL("../db/migrations/0006_create_app_r
 test("application database role cannot bypass RLS or inherit Neon admin privileges", () => {
   assert.match(roleMigration, /CREATE ROLE cerca_app LOGIN NOINHERIT NOBYPASSRLS/);
   assert.match(roleMigration, /ALTER ROLE cerca_app WITH LOGIN NOINHERIT NOBYPASSRLS/);
-  assert.match(roleMigration, /REVOKE neon_superuser FROM cerca_app/);
+  assert.match(roleMigration, /FOR member_role IN[\\s\\S]*REVOKE %I FROM cerca_app/);\n  assert.match(roleMigration, /NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION/);
   assert.doesNotMatch(roleMigration, /BYPASSRLS\s*;\s*--?\s*grant/i);
 });
 
