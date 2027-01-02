@@ -10,7 +10,7 @@ function response(status: number, payload: Record<string, unknown>) {
   return Response.json(payload, {
     status,
     headers: {
-      "Cache-Control": status === 200 ? "public, s-maxage=60, stale-while-revalidate=300" : "no-store"
+      "Cache-Control": "private, no-store, max-age=0"
     }
   });
 }
