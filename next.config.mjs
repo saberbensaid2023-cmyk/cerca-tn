@@ -13,7 +13,13 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
         ]
-      }
+      },
+      ...["/account/:path*", "/auth/:path*", "/api/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" }
+        ]
+      }))
     ];
   }
 };
