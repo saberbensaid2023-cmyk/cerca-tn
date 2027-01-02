@@ -16,3 +16,13 @@ test("Next.js sends baseline browser security headers on every route", () => {
   }
   assert.ok(config.includes('source: "/:path*"'), "headers must apply to all routes");
 });
+
+test("account, authentication and API routes are explicitly non-cacheable", () => {
+  for (const route of ["/account/:path*", "/auth/:path*", "/api/:path*"]) {
+    assert.ok(config.includes(`"${route}"`), `missing private cache rule for ${route}`);
+  }
+  assert.ok(
+    config.includes('key: "Cache-Control", value: "private, no-store, max-age=0"'),
+    "sensitive responses must not be stored by browsers or shared caches"
+  );
+});
